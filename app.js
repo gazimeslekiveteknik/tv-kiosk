@@ -75,7 +75,8 @@
     let isCheckingCommand = false; // Ağ şişmesini önleyen güvenlik kilidi
     const els = {};
 
-    let sidebarData = { sabahci: [], oglenci: [], ogretmenler: { sabahci: [], oglenci: [] }, ogrenciler: [] };
+    let currentKioskDutyTeachers = [];
+let sidebarData = { sabahci: [], oglenci: [], ogretmenler: { sabahci: [], oglenci: [] }, ogrenciler: [] };
     let dutyPages = { teachers: 0, students: 0 };
 
     function cacheDom() {
@@ -313,13 +314,14 @@
         if (schoolLogo && els.schoolLogo) { els.schoolLogo.src = schoolLogo; els.schoolLogo.style.display = 'block'; if (els.defaultSchoolIcon) els.defaultSchoolIcon.style.display = 'none'; }
         
         syncInternetTime(); 
-        startClock(); fetchWeather(); fetchData(sheetId); fetchSidebarData();
+        startClock(); fetchWeather(); fetchData(sheetId); fetchSidebarData(); fetchLiveNobetDuty();
         
         setInterval(checkRemoteCommands, CONFIG.COMMAND_CHECK); 
 
         setInterval(() => fetchData(sheetId), CONFIG.DATA_REFRESH);
         setInterval(fetchWeather, CONFIG.WEATHER_REFRESH);
         setInterval(fetchSidebarData, CONFIG.SIDEBAR_REFRESH);
+        setInterval(fetchLiveNobetDuty, CONFIG.SIDEBAR_REFRESH);
         setInterval(updateLessonTimer, 1000);
         setInterval(syncInternetTime, 3600000); 
         setInterval(() => {
@@ -390,7 +392,29 @@
         document.body.appendChild(script);
     }
 
+    
+    async function fetchLiveNobetDuty() {
+        if (isCeremonyMode) return;
+        try {
+            const res = await fetch('https://nobet-sistemi-pi.vercel.app/api/kiosk-duty?t=' + Date.now());
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && Array.isArray(data.items) && data.items.length > 0) {
+                currentKioskDutyTeachers = data.items;
+                dutyPages.teachers = 0;
+                renderDutyPage('duty-teachers', currentKioskDutyTeachers, 'teachers');
+            }
+        } catch(e) {
+            console.warn('Nobet API fetch error, fallback to sheet:', e);
+        }
+    }
+
+    
     function getMergedTeachers() {
+        if (currentKioskDutyTeachers && currentKioskDutyTeachers.length > 0) {
+            return currentKioskDutyTeachers;
+        }
+
         const now = new Date(Date.now() + timeOffset); 
         const currentMins = (now.getHours() * 60) + now.getMinutes();
         let isSabah = true, isOglenci = true; 
