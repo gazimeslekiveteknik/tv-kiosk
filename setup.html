@@ -121,13 +121,22 @@
                 <div id="nobet-loading" style="display: none;"><div class="spinner"></div><div>Kaydediliyor...</div></div>
                 <div style="margin-bottom: 24px; font-size: 18px; font-weight: 700; color: var(--accent-blue); text-align: center;">ZAMAN ÇİZELGESİ VE NÖBET</div>
 
+                <div class="education-mode-bar">
+                    <label for="education-mode">🏫 Eğitim Türü</label>
+                    <div class="mode-toggle-group" id="education-mode-group">
+                        <button type="button" class="mode-btn active" data-mode="ikili">🌗 İkili Eğitim (Sabahçı / Öğlenci)</button>
+                        <button type="button" class="mode-btn" data-mode="tamgun">☀️ Tam Gün Eğitim</button>
+                    </div>
+                    <input type="hidden" id="education-mode" value="ikili">
+                </div>
+
                 <div class="form-row-wide" style="margin-bottom: 30px;">
-                    <div class="form-col" style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
-                        <label style="color:#fcd34d; font-weight:bold; margin-bottom:10px; display:block;">☀️ Sabahçı Dersleri</label>
+                    <div class="form-col" id="col-sabahci-blocks" style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
+                        <label id="label-sabahci-blocks" style="color:#fcd34d; font-weight:bold; margin-bottom:10px; display:block;">☀️ Sabahçı Dersleri</label>
                         <div id="list-sabahci" class="dynamic-list"></div>
                         <button type="button" class="btn-add" onclick="addTimeBlock('sabahci')">+ Yeni Blok Ekle</button>
                     </div>
-                    <div class="form-col" style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
+                    <div class="form-col" id="col-oglenci-blocks" style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
                         <label style="color:#60a5fa; font-weight:bold; margin-bottom:10px; display:block;">🌤️ Öğlenci Dersleri</label>
                         <div id="list-oglenci" class="dynamic-list"></div>
                         <button type="button" class="btn-add" onclick="addTimeBlock('oglenci')">+ Yeni Blok Ekle</button>
@@ -147,13 +156,13 @@
                     </div>
 
                     <div class="form-row-wide">
-                        <div class="form-col">
-                            <label style="color:#fcd34d; font-size:12px; margin-bottom:8px; display:block;">Sabahçı Nöbetçiler</label>
+                        <div class="form-col" id="col-teachers-sabahci">
+                            <label id="label-teachers-sabahci" style="color:#fcd34d; font-size:12px; margin-bottom:8px; display:block;">Sabahçı Nöbetçiler</label>
                             <div id="list-teachers-sabahci" class="dynamic-list"></div>
-                            <button type="button" class="btn-add" onclick="addTeacherRow('sabahci')">+ Sabahçı Nöbet Yeri Ekle</button>
+                            <button type="button" class="btn-add" id="btn-add-teacher-sabahci" onclick="addTeacherRow('sabahci')">+ Sabahçı Nöbet Yeri Ekle</button>
                         </div>
 
-                        <div class="form-col">
+                        <div class="form-col" id="col-teachers-oglenci">
                             <label style="color:#60a5fa; font-size:12px; margin-bottom:8px; display:block;">Öğlenci Nöbetçiler</label>
                             <div id="list-teachers-oglenci" class="dynamic-list"></div>
                             <button type="button" class="btn-add" onclick="addTeacherRow('oglenci')">+ Öğlenci Nöbet Yeri Ekle</button>

@@ -110,6 +110,43 @@
     let savedPassword = localStorage.getItem('kiosk_admin_password') || '';
     let currentEditRowIndex = null;
     let pendingTargetTab = 'tab-icerik';
+    let currentEducationMode = 'ikili';
+
+    function applyEducationMode(mode) {
+        const isTamGun = mode === 'tamgun';
+        currentEducationMode = isTamGun ? 'tamgun' : 'ikili';
+
+        const hiddenInput = document.getElementById('education-mode');
+        if (hiddenInput) hiddenInput.value = currentEducationMode;
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mode === currentEducationMode);
+        });
+
+        const colOglenciBlocks = document.getElementById('col-oglenci-blocks');
+        const colTeachersOglenci = document.getElementById('col-teachers-oglenci');
+        if (colOglenciBlocks) {
+            colOglenciBlocks.classList.toggle('mode-hidden', isTamGun);
+            colOglenciBlocks.querySelectorAll('input').forEach(inp => { inp.disabled = isTamGun; });
+        }
+        if (colTeachersOglenci) {
+            colTeachersOglenci.classList.toggle('mode-hidden', isTamGun);
+            colTeachersOglenci.querySelectorAll('input').forEach(inp => { inp.disabled = isTamGun; });
+        }
+
+        const labelSabahciBlocks = document.getElementById('label-sabahci-blocks');
+        const labelTeachersSabahci = document.getElementById('label-teachers-sabahci');
+        const btnAddTeacherSabahci = document.getElementById('btn-add-teacher-sabahci');
+        if (labelSabahciBlocks) {
+            labelSabahciBlocks.textContent = isTamGun ? '🕐 Ders Saatleri (Tam Gün)' : '☀️ Sabahçı Dersleri';
+        }
+        if (labelTeachersSabahci) {
+            labelTeachersSabahci.textContent = isTamGun ? 'Nöbetçi Öğretmenler (Tam Gün)' : 'Sabahçı Nöbetçiler';
+        }
+        if (btnAddTeacherSabahci) {
+            btnAddTeacherSabahci.textContent = isTamGun ? '+ Nöbet Yeri Ekle' : '+ Sabahçı Nöbet Yeri Ekle';
+        }
+    }
 
     const loginOverlay = document.getElementById('login-overlay');
     const mainTabsEl = document.getElementById('main-tabs');
@@ -612,6 +649,7 @@
         inpStart.className = 'inp-start';
         inpStart.value = start || '';
         inpStart.required = true;
+        inpStart.disabled = (type === 'oglenci' && currentEducationMode === 'tamgun');
 
         const sep = document.createElement('span');
         sep.style.color = '#94a3b8';
@@ -622,6 +660,7 @@
         inpEnd.className = 'inp-end';
         inpEnd.value = end || '';
         inpEnd.required = true;
+        inpEnd.disabled = (type === 'oglenci' && currentEducationMode === 'tamgun');
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
@@ -658,6 +697,7 @@
         inpLoc.placeholder = 'Nöbet Yeri (Örn: Zemin)';
         inpLoc.style.flex = '1';
         inpLoc.required = true;
+        inpLoc.disabled = (type === 'oglenci' && currentEducationMode === 'tamgun');
 
         const inpName = document.createElement('input');
         inpName.type = 'text';
@@ -666,6 +706,7 @@
         inpName.placeholder = 'Öğretmen';
         inpName.style.flex = '1';
         inpName.required = true;
+        inpName.disabled = (type === 'oglenci' && currentEducationMode === 'tamgun');
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
@@ -818,6 +859,9 @@
                     daySelector.value = 'Pazartesi';
                     delete daySelector.dataset.prev;
                     window.renderTeachersForSelectedDay();
+
+                    const mode = savedData.egitimTuru === 'tamgun' ? 'tamgun' : 'ikili';
+                    applyEducationMode(mode);
                 }
             } catch (e) { console.error(e); }
         }, () => { });
@@ -832,10 +876,21 @@
             if (!cfg) return;
 
             window.saveCurrentDayTeachers();
+            const isTamGun = currentEducationMode === 'tamgun';
+            const teachersToSave = {};
+            for (const day in nobetData.ogretmenler) {
+                const dayObj = nobetData.ogretmenler[day] || { sabahci: [], oglenci: [] };
+                teachersToSave[day] = {
+                    sabahci: Array.isArray(dayObj.sabahci) ? dayObj.sabahci : [],
+                    oglenci: isTamGun ? [] : (Array.isArray(dayObj.oglenci) ? dayObj.oglenci : [])
+                };
+            }
+
             const finalData = {
+                egitimTuru: currentEducationMode,
                 sabahci: [],
                 oglenci: [],
-                ogretmenler: nobetData.ogretmenler,
+                ogretmenler: teachersToSave,
                 ogrenciler: [],
                 studentSaveDate: getTodayDateKey(),
                 torenLink1: localStorage.getItem('kiosk_toren_link_1') || '',
@@ -845,9 +900,11 @@
             document.querySelectorAll('#list-sabahci .dynamic-row').forEach(r => {
                 finalData.sabahci.push({ start: r.querySelector('.inp-start').value, end: r.querySelector('.inp-end').value });
             });
-            document.querySelectorAll('#list-oglenci .dynamic-row').forEach(r => {
-                finalData.oglenci.push({ start: r.querySelector('.inp-start').value, end: r.querySelector('.inp-end').value });
-            });
+            if (!isTamGun) {
+                document.querySelectorAll('#list-oglenci .dynamic-row').forEach(r => {
+                    finalData.oglenci.push({ start: r.querySelector('.inp-start').value, end: r.querySelector('.inp-end').value });
+                });
+            }
             document.querySelectorAll('#list-students .dynamic-row').forEach(r => {
                 finalData.ogrenciler.push({ loc: r.querySelector('.inp-loc').value, name: r.querySelector('.inp-name').value });
             });
@@ -901,7 +958,9 @@
             const baslik = row.c[0] ? (row.c[0].v || '') : '';
             const kategori = row.c[2] ? (row.c[2].v || 'duyuru') : 'duyuru';
             const aktifVal = (row.c[4] ? (row.c[4].v || 'EVET') : 'EVET').toString().trim().toUpperCase();
-            const isAktif = !(aktifVal === 'HAYIR' || aktifVal === 'HAYİR' || aktifVal === 'H' || aktifVal === 'NO');
+            const isAktif = !(aktifVal === 'HAYIR' || aktifVal === 'HAYİR' || aktifVal === 'H' || aktifVal === 'NO' || aktifVal === 'FALSE' || aktifVal === '0');
+            const bantVal = (row.c[5] ? (row.c[5].v || 'HAYIR') : 'HAYIR').toString().trim().toLowerCase();
+            const isBant = (bantVal === 'evet' || bantVal === 'e' || bantVal === 'yes' || bantVal === 'true' || bantVal === '1' || bantVal === 'var');
 
             let statusHtml = '';
             if (isAktif) {
@@ -909,13 +968,18 @@
                 statusHtml = activeCount <= MAX_VISIBLE_ITEMS
                     ? '<span class="badge" style="color: #10b981;">📺 YAYINDA</span>'
                     : '<span class="badge" style="color: #fbbf24;">📁 YEDEK</span>';
+                if (isBant) {
+                    statusHtml += ' <span class="badge" style="color: #38bdf8;">📢 BANT</span>';
+                }
+            } else if (isBant) {
+                statusHtml = '<span class="badge" style="color: #38bdf8;">📢 SADECE ALT BANT</span>';
             } else {
                 statusHtml = '<span class="badge" style="color: #f87171;">❌ KAPALI</span>';
             }
 
             const itemDiv = document.createElement('div');
             itemDiv.className = 'content-item';
-            itemDiv.style.opacity = isAktif ? '1' : '0.4';
+            itemDiv.style.opacity = isAktif ? '1' : (isBant ? '0.85' : '0.4');
             itemDiv.innerHTML = `
                 <div class="content-item-info">
                     <h4>${statusHtml} ${escapeHtml(baslik)} <span class="badge category-badge">${escapeHtml(kategori)}</span></h4>
@@ -1298,6 +1362,13 @@
     // --- BAŞLATMA ---
     document.addEventListener('DOMContentLoaded', () => {
         populateCities();
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                applyEducationMode(btn.dataset.mode);
+            });
+        });
+        applyEducationMode('ikili');
 
         const savedLink1 = localStorage.getItem('kiosk_toren_link_1');
         const savedLink2 = localStorage.getItem('kiosk_toren_link_2');

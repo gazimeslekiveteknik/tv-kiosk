@@ -76,8 +76,9 @@
     let isCheckingCommand = false; // Ağ şişmesini önleyen güvenlik kilidi
     const els = {};
 
-    let sidebarData = { sabahci: [], oglenci: [], ogretmenler: { sabahci: [], oglenci: [] }, ogrenciler: [] };
+    let sidebarData = { egitimTuru: 'ikili', sabahci: [], oglenci: [], ogretmenler: { sabahci: [], oglenci: [] }, ogrenciler: [] };
     let dutyPages = { teachers: 0, students: 0 };
+    let currentLoadedLogoRaw = '';
 
     function getScriptUrl() {
         return localStorage.getItem('kiosk_script_url') || localStorage.getItem('kiosk_scripturl') || '';
@@ -314,41 +315,142 @@
         continueInit();
     }
 
-    function runMagicBoot(sheetId) {
-        const cleanId = getCleanSheetId(sheetId);
-        if (!cleanId) { continueInit(); return; }
-        localStorage.setItem('kiosk_sheet_id', cleanId);
-        localStorage.removeItem('kiosk_demo_mode');
-        if (!navigator.onLine) { continueInit(); return; }
-        if (els.loadingSlide) {
-            const contentEl = els.loadingSlide.querySelector('.slide-content');
-            if (contentEl) contentEl.textContent = 'Sistem ayarları çekiliyor...';
+    function getLogoCandidates(rawUrl) {
+        if (!rawUrl || !isSafeUrl(rawUrl)) return [];
+        const clean = rawUrl.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+        if (!clean) return [];
+
+        const candidates = [];
+        const driveMatch = clean.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([a-zA-Z0-9_-]+)/);
+        if (driveMatch && driveMatch[1]) {
+            const fileId = driveMatch[1];
+            candidates.push(`https://lh3.googleusercontent.com/d/${fileId}=w512`);
+            candidates.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=w512`);
         }
 
-        const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(cleanId)}/gviz/tq?tqx=out:json;responseHandler:magicAppCallback&sheet=AYARLAR&headers=1&t=${Date.now()}`;
-        const magicTimeout = setTimeout(() => {
-            if (window.magicAppCallback) {
-                delete window.magicAppCallback;
-                continueInit();
-            }
-        }, 8000);
+        const pageProtocol = (typeof window !== 'undefined' && window.location) ? window.location.protocol : 'https:';
+        const isAbsoluteHttp = /^https?:\/\//i.test(clean);
+        let primaryUrl = clean;
 
-        window.magicAppCallback = function (json) {
-            clearTimeout(magicTimeout);
+        if (isAbsoluteHttp) {
+            const upgraded = clean.replace(/^http:\/\//i, 'https://');
+            if (pageProtocol === 'https:' && /^http:\/\//i.test(clean)) {
+                candidates.push(upgraded);
+                candidates.push(clean);
+                primaryUrl = upgraded;
+            } else {
+                candidates.push(clean);
+                primaryUrl = clean;
+            }
+            if (!driveMatch) {
+                candidates.push(`https://wsrv.nl/?url=${encodeURIComponent(primaryUrl)}&w=256&fit=inside&output=png`);
+            }
+        } else {
+            candidates.push(clean);
+        }
+
+        return Array.from(new Set(candidates));
+    }
+
+    function loadSchoolLogo(rawUrl) {
+        if (!els.schoolLogo) return;
+        const clean = (rawUrl || '').toString().trim();
+        if (!clean || !isSafeUrl(clean)) {
+            currentLoadedLogoRaw = '';
+            els.schoolLogo.onload = null;
+            els.schoolLogo.onerror = null;
+            els.schoolLogo.src = '';
+            els.schoolLogo.style.display = 'none';
+            if (els.defaultSchoolIcon) els.defaultSchoolIcon.style.display = '';
+            return;
+        }
+        if (clean === currentLoadedLogoRaw && els.schoolLogo.style.display === 'block' && els.schoolLogo.complete && els.schoolLogo.naturalWidth > 0) {
+            return;
+        }
+
+        const candidates = getLogoCandidates(clean);
+        if (candidates.length === 0) return;
+
+        els.schoolLogo.referrerPolicy = 'no-referrer';
+        let attempt = 0;
+
+        const tryNext = () => {
+            if (attempt >= candidates.length) {
+                currentLoadedLogoRaw = '';
+                els.schoolLogo.onload = null;
+                els.schoolLogo.onerror = null;
+                els.schoolLogo.style.display = 'none';
+                if (els.defaultSchoolIcon) els.defaultSchoolIcon.style.display = '';
+                return;
+            }
+            const nextSrc = candidates[attempt++];
+            els.schoolLogo.src = nextSrc;
+        };
+
+        els.schoolLogo.onload = () => {
+            if (els.schoolLogo.naturalWidth > 0) {
+                currentLoadedLogoRaw = clean;
+                els.schoolLogo.style.display = 'block';
+                if (els.defaultSchoolIcon) els.defaultSchoolIcon.style.display = 'none';
+            } else {
+                tryNext();
+            }
+        };
+        els.schoolLogo.onerror = () => {
+            tryNext();
+        };
+
+        tryNext();
+    }
+
+    function applyBrandFromStorage() {
+        const schoolName = localStorage.getItem('kiosk_school_name');
+        if (schoolName && els.schoolName) {
+            els.schoolName.textContent = schoolName + ' Bilgi Ekranı';
+            document.title = schoolName + ' — Bilgi Ekranı';
+        }
+        loadSchoolLogo(localStorage.getItem('kiosk_school_logo'));
+    }
+
+    function fetchSettingsFromSheet(sheetId, onDone) {
+        const cleanId = getCleanSheetId(sheetId);
+        if (!cleanId || !navigator.onLine) {
+            if (onDone) onDone();
+            return;
+        }
+        const cbName = 'settingsSyncCb';
+        const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(cleanId)}/gviz/tq?tqx=out:json;responseHandler:${cbName}&sheet=AYARLAR&headers=0&t=${Date.now()}`;
+        let finished = false;
+        const finish = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            if (onDone) onDone();
+        };
+        const timer = setTimeout(finish, 8000);
+
+        window[cbName] = function (json) {
             try {
+                const prevCity = localStorage.getItem('kiosk_weather_city') || '';
+                const prevLat = localStorage.getItem('kiosk_weather_lat') || '';
+                const prevLon = localStorage.getItem('kiosk_weather_lon') || '';
+
                 const settings = {};
                 if (json && json.table && Array.isArray(json.table.rows)) {
                     json.table.rows.forEach(row => {
-                        if (row.c && row.c[0] && row.c[1]) {
+                        if (row.c && row.c[0]) {
                             const key = (row.c[0].v || '').toString().replace(/\s+/g, '').toLowerCase();
-                            const val = (row.c[1].v || '').toString().trim();
+                            const val = row.c[1] ? (row.c[1].v || '').toString().trim() : '';
                             if (key) settings[key] = val;
                         }
                     });
                 }
+
                 const schoolName = settings['okuladi'] || settings['okuladı'];
                 const scriptUrl = settings['scripturl'] || settings['appscripturl'];
                 const adminPass = settings['sifre'] || settings['şifre'];
+                const hasLogoKey = Object.prototype.hasOwnProperty.call(settings, 'logourl');
                 const logoUrl = settings['logourl'];
                 const city = settings['sehir'] || settings['şehir'];
                 const lat = settings['enlem'];
@@ -360,27 +462,53 @@
                     localStorage.removeItem('kiosk_scripturl');
                 }
                 if (adminPass) localStorage.setItem('kiosk_admin_password', adminPass);
-                if (logoUrl && isSafeUrl(logoUrl)) localStorage.setItem('kiosk_school_logo', logoUrl);
+                if (hasLogoKey) {
+                    if (logoUrl && isSafeUrl(logoUrl)) localStorage.setItem('kiosk_school_logo', logoUrl);
+                    else if (!logoUrl) localStorage.removeItem('kiosk_school_logo');
+                }
                 if (city) localStorage.setItem('kiosk_weather_city', city);
                 if (lat) localStorage.setItem('kiosk_weather_lat', lat);
                 if (lon) localStorage.setItem('kiosk_weather_lon', lon);
+
+                applyBrandFromStorage();
+
+                const weatherChanged = (
+                    (city && city !== prevCity) ||
+                    (lat && lat !== prevLat) ||
+                    (lon && lon !== prevLon)
+                );
+                if (weatherChanged) fetchWeather();
             } catch (e) { }
-            delete window.magicAppCallback;
-            if (window.history && window.history.replaceState) {
-                window.history.replaceState({}, document.title, window.location.protocol + '//' + window.location.host + window.location.pathname);
-            }
-            continueInit();
+            finish();
         };
+
         const script = document.createElement('script');
         script.src = url;
         script.onload = () => script.remove();
         script.onerror = () => {
-            clearTimeout(magicTimeout);
-            delete window.magicAppCallback;
             script.remove();
-            continueInit();
+            finish();
         };
         document.body.appendChild(script);
+    }
+
+    function runMagicBoot(sheetId) {
+        const cleanId = getCleanSheetId(sheetId);
+        if (!cleanId) { continueInit(); return; }
+        localStorage.setItem('kiosk_sheet_id', cleanId);
+        localStorage.removeItem('kiosk_demo_mode');
+        if (!navigator.onLine) { continueInit(); return; }
+        if (els.loadingSlide) {
+            const contentEl = els.loadingSlide.querySelector('.slide-content');
+            if (contentEl) contentEl.textContent = 'Sistem ayarları çekiliyor...';
+        }
+
+        fetchSettingsFromSheet(cleanId, () => {
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, document.title, window.location.protocol + '//' + window.location.host + window.location.pathname);
+            }
+            continueInit();
+        });
     }
 
     function continueInit() {
@@ -395,17 +523,8 @@
             return;
         }
 
-        const schoolName = localStorage.getItem('kiosk_school_name');
-        if (schoolName && els.schoolName) {
-            els.schoolName.textContent = schoolName + ' Bilgi Ekranı';
-            document.title = schoolName + ' — Bilgi Ekranı';
-        }
-        const schoolLogo = localStorage.getItem('kiosk_school_logo');
-        if (schoolLogo && isSafeUrl(schoolLogo) && els.schoolLogo) {
-            els.schoolLogo.src = schoolLogo;
-            els.schoolLogo.style.display = 'block';
-            if (els.defaultSchoolIcon) els.defaultSchoolIcon.style.display = 'none';
-        }
+        applyBrandFromStorage();
+        fetchSettingsFromSheet(sheetId);
 
         syncInternetTime();
         startClock();
@@ -415,7 +534,10 @@
 
         setInterval(checkRemoteCommands, CONFIG.COMMAND_CHECK);
         setInterval(() => fetchData(sheetId), CONFIG.DATA_REFRESH);
-        setInterval(fetchWeather, CONFIG.WEATHER_REFRESH);
+        setInterval(() => {
+            fetchSettingsFromSheet(sheetId);
+            fetchWeather();
+        }, CONFIG.WEATHER_REFRESH);
         setInterval(fetchSidebarData, CONFIG.SIDEBAR_REFRESH);
         setInterval(updateLessonTimer, 1000);
         setInterval(syncInternetTime, 3600000);
@@ -430,6 +552,7 @@
     function startDemoMode() {
         if (els.schoolName) els.schoolName.textContent = 'Bilgi Ekranı';
         sidebarData = {
+            egitimTuru: 'tamgun',
             sabahci: [{ start: '08:30', end: '09:50' }, { start: '10:05', end: '11:25' }, { start: '11:40', end: '13:00' }],
             oglenci: [],
             ogretmenler: {
@@ -482,6 +605,7 @@
             try {
                 if (json && json.table && json.table.rows.length > 0 && json.table.rows[0].c && json.table.rows[0].c[0]) {
                     const dataObj = JSON.parse(json.table.rows[0].c[0].v);
+                    sidebarData.egitimTuru = dataObj.egitimTuru === 'tamgun' ? 'tamgun' : 'ikili';
                     sidebarData.sabahci = Array.isArray(dataObj.sabahci) ? dataObj.sabahci : [];
                     sidebarData.oglenci = Array.isArray(dataObj.oglenci) ? dataObj.oglenci : [];
 
@@ -531,12 +655,13 @@
     }
 
     function getMergedTeachers() {
+        const isTamGun = sidebarData.egitimTuru === 'tamgun';
         const now = new Date(Date.now() + timeOffset);
         const currentMins = (now.getHours() * 60) + now.getMinutes();
         let isSabah = true;
-        let isOglenci = true;
+        let isOglenci = !isTamGun;
 
-        if (sidebarData.sabahci.length > 0 && sidebarData.oglenci.length > 0) {
+        if (!isTamGun && sidebarData.sabahci.length > 0 && sidebarData.oglenci.length > 0) {
             const sEnd = getMins(sidebarData.sabahci[sidebarData.sabahci.length - 1].end);
             const oStart = getMins(sidebarData.oglenci[0].start);
             if (Number.isFinite(sEnd) && Number.isFinite(oStart)) {
@@ -602,21 +727,24 @@
         const now = new Date(Date.now() + timeOffset);
         const currentMins = (now.getHours() * 60) + now.getMinutes();
         const currentSecs = now.getSeconds();
+        const isTamGun = sidebarData.egitimTuru === 'tamgun';
 
-        const sState = getScheduleState(sidebarData.sabahci, currentMins, true);
-        const oState = getScheduleState(sidebarData.oglenci, currentMins, false);
+        const sState = getScheduleState(sidebarData.sabahci, currentMins, !isTamGun);
+        const oState = isTamGun
+            ? { label: 'DERS DIŞI', isActive: false, isBreak: false, nextBell: null, durationMins: 40 }
+            : getScheduleState(sidebarData.oglenci, currentMins, false);
 
         if (!els.statusSabahci || !els.statusOglenci || !els.lessonTimer) return;
 
         if (sidebarData.sabahci.length > 0) {
-            els.statusSabahci.textContent = `Sabahçı: ${sState.label}`;
+            els.statusSabahci.textContent = isTamGun ? sState.label : `Sabahçı: ${sState.label}`;
             els.statusSabahci.className = `status-row ${sState.isActive ? 'active-lesson' : (sState.isBreak ? 'active-break' : '')}`;
             els.statusSabahci.classList.remove('hidden');
         } else {
             els.statusSabahci.classList.add('hidden');
         }
 
-        if (sidebarData.oglenci.length > 0) {
+        if (!isTamGun && sidebarData.oglenci.length > 0) {
             els.statusOglenci.textContent = `Öğlenci: ${oState.label}`;
             els.statusOglenci.className = `status-row ${oState.isActive ? 'active-lesson' : (oState.isBreak ? 'active-break' : '')}`;
             els.statusOglenci.classList.remove('hidden');
@@ -626,7 +754,7 @@
 
         const events = [];
         if (Number.isFinite(sState.nextBell)) events.push({ nextBell: sState.nextBell, durationMins: sState.durationMins || 40 });
-        if (Number.isFinite(oState.nextBell)) events.push({ nextBell: oState.nextBell, durationMins: oState.durationMins || 40 });
+        if (!isTamGun && Number.isFinite(oState.nextBell)) events.push({ nextBell: oState.nextBell, durationMins: oState.durationMins || 40 });
 
         if (events.length > 0) {
             events.sort((a, b) => a.nextBell - b.nextBell);
@@ -721,12 +849,14 @@
             clearTimeout(fetchTimeout);
             try {
                 const resultData = [];
+                const fallbackCols = ['baslik', 'icerik', 'kategori', 'tarih', 'aktif', 'bant', 'gorsel', 'video'];
                 json.table.rows.forEach(row => {
                     const rowObj = {};
                     json.table.cols.forEach((col, index) => {
-                        if (col && col.label) {
+                        const key = (col && col.label) ? col.label : (fallbackCols[index] || '');
+                        if (key) {
                             const val = row.c[index] ? (row.c[index].f || row.c[index].v) : '';
-                            rowObj[col.label] = (val === null || val === undefined) ? '' : val.toString().trim();
+                            rowObj[key] = (val === null || val === undefined) ? '' : val.toString().trim();
                         }
                     });
                     resultData.push(rowObj);
@@ -781,8 +911,13 @@
                 normalized[(key || '').trim().toLowerCase()] = (row[key] || '').toString().trim();
             });
             const baslik = normalized['baslik'] || normalized['başlık'] || '';
-            const aktif = (normalized['aktif'] || 'evet').toLowerCase();
-            if (aktif === 'hayır' || aktif === 'hayir' || aktif === 'h' || aktif === 'no' || !baslik) return;
+            if (!baslik) return;
+
+            const aktifRaw = (normalized['aktif'] || 'evet').toLowerCase();
+            const isAktif = !(aktifRaw === 'hayır' || aktifRaw === 'hayir' || aktifRaw === 'h' || aktifRaw === 'no' || aktifRaw === 'false' || aktifRaw === '0');
+            const bantRaw = (normalized['bant'] || normalized['alt bant'] || normalized['altbant'] || normalized['alt_bant'] || normalized['ticker'] || 'hayir').toLowerCase();
+            const isBant = (bantRaw === 'evet' || bantRaw === 'e' || bantRaw === 'yes' || bantRaw === 'true' || bantRaw === '1' || bantRaw === 'var');
+            if (!isAktif && !isBant) return;
 
             const videoLinks = (normalized['video'] || '').split(',').map(s => s.trim()).filter(Boolean);
             const gorselLinks = (normalized['gorsel'] || normalized['görsel'] || normalized['resim'] || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -807,17 +942,16 @@
                 isAlbum: album.length > 1
             };
 
-            const bant = (normalized['bant'] || 'hayir').toLowerCase();
-            if (bant === 'evet' || bant === 'e' || bant === 'yes') tickerItems.push(item);
-            slides.push(item);
+            if (isBant) tickerItems.push(item);
+            if (isAktif) slides.push(item);
         });
 
         if (slides.length > 7) slides = slides.slice(0, 7);
         if (els.loadingSlide) els.loadingSlide.style.display = 'none';
+        renderTicker();
         if (slides.length === 0) { showError('Gösterilecek aktif duyuru bulunamadı.'); return; }
         renderSlides();
         renderDots();
-        renderTicker();
         startSlideshow();
     }
 
@@ -833,7 +967,7 @@
                 innerHtml = `
                     <div style="position:absolute; top:0; left:0; width:100%; height:100%; background-image:url('${escapeAttr(media.url)}'); background-size:cover; background-position:center; filter:blur(40px); opacity:0.5; transform:scale(1.2);"></div>
                     <div style="position:relative; z-index:1; width:100%; height:100%; display:flex; align-items:center; justify-content:center; padding:40px; box-sizing:border-box;">
-                        <img src="${escapeAttr(media.url)}" loading="lazy" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:16px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.6); display:block;">
+                        <img src="${escapeAttr(media.url)}" loading="lazy" referrerpolicy="no-referrer" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:16px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.6); display:block;">
                     </div>
                 `;
             } else if (media.mediaType === 'video') {
