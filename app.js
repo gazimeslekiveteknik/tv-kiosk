@@ -1201,7 +1201,7 @@
                 albumTransitionTimer = setTimeout(() => {
                     container.classList.add('fullscreen-media');
                     if (textElement) textElement.classList.add('text-hidden');
-                }, 5000);
+                }, 8000);
             }
         } else {
             container.classList.add('fullscreen-media');
@@ -1211,7 +1211,7 @@
         if (media.mediaType === 'youtube' || media.mediaType === 'video' || media.mediaType === 'hls') {
             handleVideoSlide(media, `${sIndex}-${aIndex}`, container, textElement, item);
         } else {
-            let duration = aIndex === 0 ? 11000 : 6000;
+            let duration = aIndex === 0 ? 12000 : 6000;
             if (media.mediaType === 'iframe') duration = 15000;
 
             if (!item.isAlbum) {
