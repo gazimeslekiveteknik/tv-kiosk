@@ -845,14 +845,22 @@
                     document.getElementById('list-students').innerHTML = '';
                     if (Array.isArray(savedData.ogrenciler)) savedData.ogrenciler.forEach(s => window.addStudentRow(s.loc, s.name));
 
-                    if (savedData.ogretmenler) {
-                        for (const day in savedData.ogretmenler) {
-                            if (Array.isArray(savedData.ogretmenler[day])) {
-                                nobetData.ogretmenler[day] = { sabahci: savedData.ogretmenler[day], oglenci: [] };
-                            } else {
-                                nobetData.ogretmenler[day] = savedData.ogretmenler[day];
+                    const VALID_DAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'];
+                    VALID_DAYS.forEach(day => {
+                        nobetData.ogretmenler[day] = { sabahci: [], oglenci: [] };
+                    });
+                    if (savedData.ogretmenler && typeof savedData.ogretmenler === 'object') {
+                        VALID_DAYS.forEach(day => {
+                            const entry = savedData.ogretmenler[day];
+                            if (Array.isArray(entry)) {
+                                nobetData.ogretmenler[day] = { sabahci: entry, oglenci: [] };
+                            } else if (entry && typeof entry === 'object') {
+                                nobetData.ogretmenler[day] = {
+                                    sabahci: Array.isArray(entry.sabahci) ? entry.sabahci : [],
+                                    oglenci: Array.isArray(entry.oglenci) ? entry.oglenci : []
+                                };
                             }
-                        }
+                        });
                     }
 
                     const daySelector = document.getElementById('day-selector');
@@ -860,7 +868,19 @@
                     delete daySelector.dataset.prev;
                     window.renderTeachersForSelectedDay();
 
-                    const mode = savedData.egitimTuru === 'tamgun' ? 'tamgun' : 'ikili';
+                    let mode = 'ikili';
+                    if (savedData.egitimTuru === 'tamgun') {
+                        mode = 'tamgun';
+                    } else if (savedData.egitimTuru === 'ikili') {
+                        mode = 'ikili';
+                    } else if (Array.isArray(savedData.sabahci) && savedData.sabahci.length > 0 && (!Array.isArray(savedData.oglenci) || savedData.oglenci.length === 0)) {
+                        const endsLate = savedData.sabahci.some(b => {
+                            if (!b || typeof b.end !== 'string' || !b.end.includes(':')) return false;
+                            const [h, m] = b.end.split(':').map(Number);
+                            return Number.isFinite(h) && Number.isFinite(m) && (h * 60 + m) > 780;
+                        });
+                        if (endsLate) mode = 'tamgun';
+                    }
                     applyEducationMode(mode);
                 }
             } catch (e) { console.error(e); }
@@ -961,6 +981,8 @@
             const isAktif = !(aktifVal === 'HAYIR' || aktifVal === 'HAYİR' || aktifVal === 'H' || aktifVal === 'NO' || aktifVal === 'FALSE' || aktifVal === '0');
             const bantVal = (row.c[5] ? (row.c[5].v || 'HAYIR') : 'HAYIR').toString().trim().toLowerCase();
             const isBant = (bantVal === 'evet' || bantVal === 'e' || bantVal === 'yes' || bantVal === 'true' || bantVal === '1' || bantVal === 'var');
+            const kaynakVal = (row.c[9] ? (row.c[9].v || '') : '').toString().trim().toLowerCase();
+            const isBot = kaynakVal === 'bot';
 
             let statusHtml = '';
             if (isAktif) {
@@ -968,13 +990,16 @@
                 statusHtml = activeCount <= MAX_VISIBLE_ITEMS
                     ? '<span class="badge" style="color: #10b981;">📺 YAYINDA</span>'
                     : '<span class="badge" style="color: #fbbf24;">📁 YEDEK</span>';
-                if (isBant) {
+                if (isBant || isBot) {
                     statusHtml += ' <span class="badge" style="color: #38bdf8;">📢 BANT</span>';
                 }
             } else if (isBant) {
                 statusHtml = '<span class="badge" style="color: #38bdf8;">📢 SADECE ALT BANT</span>';
             } else {
                 statusHtml = '<span class="badge" style="color: #f87171;">❌ KAPALI</span>';
+            }
+            if (isBot) {
+                statusHtml += ' <span class="badge" style="color: #c084fc;">🤖 OTOMATİK</span>';
             }
 
             const itemDiv = document.createElement('div');

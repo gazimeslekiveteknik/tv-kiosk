@@ -321,11 +321,14 @@
         if (!clean) return [];
 
         const candidates = [];
-        const driveMatch = clean.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([a-zA-Z0-9_-]+)/);
+        const driveMatch = clean.match(/(?:drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)|lh3\.googleusercontent\.com\/d\/)([a-zA-Z0-9_-]+)/);
         if (driveMatch && driveMatch[1]) {
             const fileId = driveMatch[1];
             candidates.push(`https://lh3.googleusercontent.com/d/${fileId}=w512`);
+            candidates.push(`https://lh3.googleusercontent.com/d/${fileId}`);
             candidates.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=w512`);
+            candidates.push(`https://drive.google.com/uc?export=view&id=${fileId}`);
+            return Array.from(new Set(candidates));
         }
 
         const pageProtocol = (typeof window !== 'undefined' && window.location) ? window.location.protocol : 'https:';
@@ -342,9 +345,7 @@
                 candidates.push(clean);
                 primaryUrl = clean;
             }
-            if (!driveMatch) {
-                candidates.push(`https://wsrv.nl/?url=${encodeURIComponent(primaryUrl)}&w=256&fit=inside&output=png`);
-            }
+            candidates.push(`https://wsrv.nl/?url=${encodeURIComponent(primaryUrl)}&w=256&fit=inside&output=png`);
         } else {
             candidates.push(clean);
         }
@@ -589,6 +590,23 @@
         if (els.date) els.date.textContent = `${now.getDate()} ${TR_MONTHS[now.getMonth()]} ${now.getFullYear()}, ${TR_DAYS[now.getDay()]}`;
     }
 
+    function detectEducationMode(dataObj) {
+        if (!dataObj) return 'ikili';
+        if (dataObj.egitimTuru === 'tamgun') return 'tamgun';
+        if (dataObj.egitimTuru === 'ikili') return 'ikili';
+        const hasSabah = Array.isArray(dataObj.sabahci) && dataObj.sabahci.length > 0;
+        const hasOglenci = Array.isArray(dataObj.oglenci) && dataObj.oglenci.length > 0;
+        if (hasSabah && !hasOglenci) {
+            let lastEnd = NaN;
+            dataObj.sabahci.forEach(b => {
+                const end = getMins(b && b.end);
+                if (Number.isFinite(end) && (!Number.isFinite(lastEnd) || end > lastEnd)) lastEnd = end;
+            });
+            if (Number.isFinite(lastEnd) && lastEnd > 780) return 'tamgun';
+        }
+        return 'ikili';
+    }
+
     function fetchSidebarData() {
         if (isCeremonyMode) return;
         const id = localStorage.getItem('kiosk_sheet_id');
@@ -605,7 +623,7 @@
             try {
                 if (json && json.table && json.table.rows.length > 0 && json.table.rows[0].c && json.table.rows[0].c[0]) {
                     const dataObj = JSON.parse(json.table.rows[0].c[0].v);
-                    sidebarData.egitimTuru = dataObj.egitimTuru === 'tamgun' ? 'tamgun' : 'ikili';
+                    sidebarData.egitimTuru = detectEducationMode(dataObj);
                     sidebarData.sabahci = Array.isArray(dataObj.sabahci) ? dataObj.sabahci : [];
                     sidebarData.oglenci = Array.isArray(dataObj.oglenci) ? dataObj.oglenci : [];
 
@@ -849,7 +867,7 @@
             clearTimeout(fetchTimeout);
             try {
                 const resultData = [];
-                const fallbackCols = ['baslik', 'icerik', 'kategori', 'tarih', 'aktif', 'bant', 'gorsel', 'video'];
+                const fallbackCols = ['baslik', 'icerik', 'kategori', 'tarih', 'aktif', 'bant', 'gorsel', 'video', 'album', 'kaynak'];
                 json.table.rows.forEach(row => {
                     const rowObj = {};
                     json.table.cols.forEach((col, index) => {
@@ -919,8 +937,9 @@
             const isBant = (bantRaw === 'evet' || bantRaw === 'e' || bantRaw === 'yes' || bantRaw === 'true' || bantRaw === '1' || bantRaw === 'var');
             if (!isAktif && !isBant) return;
 
-            const videoLinks = (normalized['video'] || '').split(',').map(s => s.trim()).filter(Boolean);
-            const gorselLinks = (normalized['gorsel'] || normalized['görsel'] || normalized['resim'] || '').split(',').map(s => s.trim()).filter(Boolean);
+            const videoLinks = Array.from(new Set((normalized['video'] || '').split(',').map(s => s.trim()).filter(Boolean)));
+            const gorselLinks = Array.from(new Set((normalized['gorsel'] || normalized['görsel'] || normalized['resim'] || '').split(',').map(s => s.trim()).filter(Boolean)));
+            const kaynak = (normalized['kaynak'] || '').toLowerCase();
 
             const album = [];
             videoLinks.forEach(v => {
@@ -942,7 +961,7 @@
                 isAlbum: album.length > 1
             };
 
-            if (isBant) tickerItems.push(item);
+            if (isBant || (isAktif && kaynak === 'bot')) tickerItems.push(item);
             if (isAktif) slides.push(item);
         });
 
