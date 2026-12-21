@@ -5,90 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bilgi Ekranı Yönetim Paneli</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root { --bg-primary: #0a0e1a; --bg-card: rgba(255, 255, 255, 0.06); --text-primary: #f1f5f9; --text-secondary: #94a3b8; --accent-blue: #3b82f6; --accent-purple: #8b5cf6; --accent-emerald: #10b981; --gradient-primary: linear-gradient(135deg, #3b82f6, #8b5cf6); --glass-border: rgba(255, 255, 255, 0.08); --radius-md: 20px; --radius-sm: 12px; }
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 40px; position: relative; overflow-x: hidden; }
-        body::before, body::after { content: ''; position: fixed; border-radius: 50%; filter: blur(120px); opacity: 0.15; z-index: 0; }
-        body::before { width: 500px; height: 500px; background: var(--accent-blue); top: -200px; right: -100px; }
-        body::after { width: 400px; height: 400px; background: var(--accent-purple); bottom: -150px; left: -100px; }
-        
-        .setup-container { position: relative; z-index: 1; width: 100%; max-width: 860px; }
-        .setup-header { text-align: center; margin-bottom: 40px; } 
-        .setup-header-icon { font-size: 64px; margin-bottom: 16px; }
-        .setup-header h1 { font-size: 32px; font-weight: 800; margin-bottom: 8px; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .setup-header p { color: var(--text-secondary); font-size: 16px; }
-        
-        .setup-form { background: var(--bg-card); backdrop-filter: blur(40px); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 40px; }
-        .form-group { margin-bottom: 24px; } 
-        .form-group label { display: block; font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1.5px; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 14px 18px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); color: var(--text-primary); font-size: 15px; outline: none; transition: all 0.3s; }
-        .form-group select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
-        .form-group select option { background: #1e293b; color: white; } 
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
-        
-        /* Dinamik Liste Stilleri */
-        .dynamic-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
-        .dynamic-row { display: flex; gap: 10px; align-items: center; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05); }
-        .dynamic-row input { padding: 10px; font-size: 14px; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 6px; color: white; width: 100%; }
-        .dynamic-row .lbl { font-size: 12px; font-weight: 700; color: #94a3b8; width: 60px; text-align: center; flex-shrink: 0; }
-        .btn-add { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px dashed #60a5fa; padding: 10px; border-radius: 8px; cursor: pointer; width: 100%; font-weight: 600; transition: all 0.2s; }
-        .btn-add:hover { background: rgba(59, 130, 246, 0.4); }
-        .btn-del { background: rgba(239, 68, 68, 0.2); color: #f87171; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; flex-shrink: 0; }
-
-        .media-section { background: rgba(0, 0, 0, 0.2); padding: 20px; border-radius: var(--radius-sm); margin-bottom: 24px; border: 1px dashed rgba(255, 255, 255, 0.1); }
-        .media-section-title { font-size: 13px; font-weight: 700; color: #cbd5e1; margin-bottom: 16px; text-transform: uppercase; }
-        
-        .btn-save { width: 100%; padding: 16px 32px; background: var(--gradient-primary); color: white; border: none; border-radius: var(--radius-sm); font-size: 17px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
-        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(59, 130, 246, 0.4); } .btn-save:disabled { opacity: 0.7; cursor: not-allowed; }
-        .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); margin-top: 20px;} 
-        
-        .success-message { display: none; text-align: center; padding: 20px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-sm); color: #10b981; margin-top: 16px; font-weight: 600; }
-        .divider { border: none; border-top: 1px solid var(--glass-border); margin: 28px 0; } 
-        .btn-group { display: flex; gap: 12px; }
-        .btn-demo { flex: 1; padding: 14px 24px; background: linear-gradient(135deg, #10b981, #06b6d4); color: white; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; }
-        .btn-reset { padding: 14px 24px; background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; }
-        
-        .content-list { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--glass-border); display: flex; flex-direction: column; gap: 12px; }
-        .content-item { background: rgba(0, 0, 0, 0.2); padding: 16px; border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255, 255, 255, 0.05); }
-        .content-item-info h4 { margin-bottom: 6px; color: var(--text-primary); font-size: 15px; display: flex; align-items: center; gap: 8px; }
-        .content-item-actions { display: flex; gap: 6px; } 
-        .btn-icon { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
-        .btn-icon.move { background: rgba(245, 158, 11, 0.15); color: #fcd34d; font-size: 14px; } 
-        .btn-icon.edit { background: rgba(59, 130, 246, 0.2); color: #60a5fa; } 
-        .btn-icon.delete { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-        .badge { font-size: 11px; padding: 4px 8px; border-radius: 6px; font-weight: 700; } 
-        .category-badge { background: rgba(255, 255, 255, 0.1); font-size: 10px; }
-        
-        .setup-tabs { display: flex; gap: 8px; margin-bottom: 24px; background: rgba(0, 0, 0, 0.2); padding: 6px; border-radius: var(--radius-sm); overflow-x: auto; }
-        .tab-btn { flex: 1; padding: 12px; background: transparent; color: var(--text-secondary); border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; } 
-        .tab-btn.active { background: var(--bg-card); color: var(--text-primary); }
-        .tab-content { display: none; } .tab-content.active { display: block; }
-        
-        #loading-overlay, #setup-loading { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10, 14, 26, 0.8); z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--radius-md); color: white; }
-        .spinner { width: 40px; height: 40px; border: 4px solid rgba(255, 255, 255, 0.1); border-left-color: var(--accent-blue); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 16px; }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
-        
-        #login-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10, 14, 26, 0.95); z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .login-card { background: var(--bg-card); border-radius: var(--radius-md); padding: 40px; width: 100%; max-width: 400px; text-align: center; }
-        .login-error { color: #ef4444; font-size: 14px; margin-top: 12px; display: none; }
-    </style>
+    <link rel="stylesheet" href="setup.css">
 </head>
 <body>
     <div class="setup-container">
         <div id="login-overlay" style="display: none;">
             <div class="login-card">
                 <h2>Yönetici Girişi</h2>
-                <p style="color: var(--text-secondary); margin-bottom: 24px; font-size: 14px;">Ayarlara erişmek için şifre gereklidir.</p>
+                <p style="color: var(--text-secondary); margin-bottom: 24px; font-size: 14px;">Yönetim paneline erişmek için şifre gereklidir.</p>
                 <form id="login-form">
-                    <div class="form-group" style="text-align: left;"><input type="password" id="login-password" required></div>
-                    <div class="btn-group" style="margin-top: 16px;"><button type="button" class="btn-reset" id="btn-login-cancel">Vazgeç</button><button type="submit" class="btn-save">Giriş Yap</button></div>
+                    <div class="form-group" style="text-align: left;">
+                        <input type="password" id="login-password" placeholder="Yönetici şifresi" required autocomplete="current-password">
+                    </div>
+                    <div class="btn-group" style="margin-top: 16px;">
+                        <button type="button" class="btn-reset" id="btn-login-cancel">Vazgeç</button>
+                        <button type="submit" class="btn-save">Giriş Yap</button>
+                    </div>
                     <div class="login-error" id="login-error">Hatalı şifre.</div>
                 </form>
             </div>
         </div>
 
         <div class="setup-header">
+            <button type="button" id="btn-logout" class="btn-logout" style="display: none;">🔒 Çıkış</button>
             <div class="setup-header-icon">📺</div>
             <h1>Bilgi Ekranı Yönetim Paneli</h1>
             <p>Sistemi yapılandırın ve içerik ekleyin</p>
@@ -97,15 +36,15 @@
         <div class="setup-tabs" id="main-tabs">
             <button class="tab-btn" data-tab="tab-kurulum">Bağlantı</button>
             <button class="tab-btn active" data-tab="tab-icerik">İçerik Yönetimi</button>
-            <button class="tab-btn" data-tab="tab-nobet">Nöbet & Ders Planı</button>
-            <button class="tab-btn" data-tab="tab-toren" style="background: rgba(239, 68, 68, 0.2); color: #f87171;">🇹🇷 TÖREN MODU</button>
+            <button class="tab-btn" data-tab="tab-nobet">Nöbet &amp; Ders Planı</button>
+            <button class="tab-btn tab-btn-toren" data-tab="tab-toren">🇹🇷 TÖREN MODU</button>
             <button class="tab-btn" data-tab="tab-ayarlar">Sistem Ayarları</button>
         </div>
 
         <div id="tab-kurulum" class="tab-content">
             <form class="setup-form" id="setup-form" style="position: relative;">
                 <div id="setup-loading" style="display: none;"><div class="spinner"></div><div id="setup-loading-text">Bağlantı Kuruluyor...</div></div>
-                <div class="form-group"><label>Google Sheet URL / ID</label><input type="text" id="sheet-id" required></div>
+                <div class="form-group"><label for="sheet-id">Google Sheet URL / ID</label><input type="text" id="sheet-id" required></div>
                 <button type="submit" class="btn-save" id="btn-save">🪄 Bağlantıyı Sağla</button>
                 <div class="success-message" id="success-msg">✅ Başarılı! Sisteme yönlendiriliyorsunuz...</div>
                 <hr class="divider">
@@ -121,35 +60,39 @@
                 <div id="loading-overlay" style="display: none;"><div class="spinner"></div><div id="loading-text">Yükleniyor... Lütfen bekleyin.</div></div>
                 <div id="form-title" style="margin-bottom: 24px; font-size: 18px; font-weight: 700; color: var(--accent-blue); text-align: center;">YENİ İÇERİK EKLE</div>
 
-                <div class="form-group"><label>Başlık</label><input type="text" id="c-baslik" required></div>
-                <div class="form-group"><label>Açıklama</label><input type="text" id="c-icerik"></div>
-                <div style="display: flex; gap: 16px;">
-                    <div class="form-group" style="flex: 1;">
-                        <label>Kategori</label>
+                <div class="form-group"><label for="c-baslik">Başlık</label><input type="text" id="c-baslik" required></div>
+                <div class="form-group"><label for="c-icerik">Açıklama</label><input type="text" id="c-icerik"></div>
+                <div class="form-row">
+                    <div class="form-group form-col">
+                        <label for="c-kategori">Kategori</label>
                         <select id="c-kategori">
-                            <option value="duyuru">Duyuru</option><option value="etkinlik">Etkinlik</option>
-                            <option value="sinav">Sınav</option><option value="onemli">Önemli</option>
-                            <option value="spor">Spor Haberi</option><option value="genelkultur">Genel Kültür</option>
-                            <option value="proje">Proje & Yarışma</option><option value="tebrik">Tebrikler</option>
+                            <option value="duyuru">Duyuru</option>
+                            <option value="etkinlik">Etkinlik</option>
+                            <option value="sinav">Sınav</option>
+                            <option value="onemli">Önemli</option>
+                            <option value="spor">Spor Haberi</option>
+                            <option value="genelkultur">Genel Kültür</option>
+                            <option value="proje">Proje &amp; Yarışma</option>
+                            <option value="tebrik">Tebrikler</option>
                         </select>
                     </div>
-                    <div class="form-group" style="flex: 1;"><label>Tarih</label><input type="date" id="c-tarih"></div>
+                    <div class="form-group form-col"><label for="c-tarih">Tarih</label><input type="date" id="c-tarih"></div>
                 </div>
-                <div style="display: flex; gap: 16px;">
-                    <div class="form-group" style="flex: 1;"><label>Yayında mı?</label><select id="c-aktif"><option value="EVET">Evet</option><option value="HAYIR">Hayır</option></select></div>
-                    <div class="form-group" style="flex: 1;"><label>Alt Bantta Göster?</label><select id="c-bant"><option value="HAYIR">Hayır</option><option value="EVET">Evet</option></select></div>
+                <div class="form-row">
+                    <div class="form-group form-col"><label for="c-aktif">Yayında mı?</label><select id="c-aktif"><option value="EVET">Evet</option><option value="HAYIR">Hayır</option></select></div>
+                    <div class="form-group form-col"><label for="c-bant">Alt Bantta Göster?</label><select id="c-bant"><option value="HAYIR">Hayır</option><option value="EVET">Evet</option></select></div>
                 </div>
 
                 <div class="media-section">
                     <div class="media-section-title">🎬 Medya Ekleme</div>
-                    <div class="form-group"><label style="color:#60a5fa;">▶️ Video Linki (Çoklu İçin Virgül Kullanın)</label><input type="text" id="c-video-url"></div>
-                    <div class="form-group"><label style="color:#34d399;">🖼️ İnternetten Görsel Linki (Virgülle Ayırın)</label><input type="text" id="c-gorsel-url"></div>
+                    <div class="form-group"><label for="c-video-url" style="color:#60a5fa;">▶️ Video Linki (Çoklu İçin Virgül Kullanın)</label><input type="text" id="c-video-url"></div>
+                    <div class="form-group"><label for="c-gorsel-url" style="color:#34d399;">🖼️ İnternetten Görsel Linki (Virgülle Ayırın)</label><input type="text" id="c-gorsel-url"></div>
                     <div style="text-align:center; color:rgba(255,255,255,0.3); font-size:12px; margin-bottom:12px;">-- VEYA YÜKLE --</div>
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label>📁 Dosya Seç (Çoklu Albüm Desteği)</label>
+                        <label for="c-file">📁 Dosya Seç (Çoklu Albüm Desteği)</label>
                         <input type="file" id="c-file" accept="image/*,video/mp4,video/webm" multiple>
                     </div>
-                    
+
                     <div id="cover-selection-container" style="display: none; margin-top: 15px; padding: 15px; background: rgba(59, 130, 246, 0.1); border: 1px dashed rgba(59, 130, 246, 0.4); border-radius: 8px;">
                         <label style="color:#fcd34d; font-weight:bold; font-size:13px; margin-bottom:10px; display:block;">🌟 Kapak Fotoğrafını Seçiniz (Ekranda ilk bu görünür)</label>
                         <div id="cover-options" style="display: flex; flex-direction: column; gap: 8px;"></div>
@@ -165,26 +108,26 @@
 
                 <button type="submit" class="btn-save" id="btn-submit-content">🚀 İçeriği Tabloya Ekle</button>
                 <button type="button" class="btn-reset" id="btn-cancel-edit" style="display: none; width: 100%; margin-top: 12px;">İptal Et</button>
-                
+
                 <div class="success-message" id="content-success-msg">✅ İşlem Başarılı!</div>
-                <div class="success-message" id="content-error-msg" style="color: #ef4444; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3);">❌ Bir hata oluştu.</div>
-                
+                <div class="success-message error-message" id="content-error-msg">❌ Bir hata oluştu.</div>
+
                 <div class="content-list" id="content-list-container"></div>
             </form>
         </div>
 
         <div id="tab-nobet" class="tab-content">
             <form class="setup-form" id="nobet-form" style="position: relative;">
-                <div id="nobet-loading" style="display: none; position: absolute; top:0; left:0; right:0; bottom:0; background:rgba(10,14,26,0.8); z-index:10; flex-direction:column; align-items:center; justify-content:center; color:white; border-radius: var(--radius-md);"><div class="spinner"></div><div>Kaydediliyor...</div></div>
+                <div id="nobet-loading" style="display: none;"><div class="spinner"></div><div>Kaydediliyor...</div></div>
                 <div style="margin-bottom: 24px; font-size: 18px; font-weight: 700; color: var(--accent-blue); text-align: center;">ZAMAN ÇİZELGESİ VE NÖBET</div>
 
-                <div style="display: flex; gap: 20px; margin-bottom: 30px;">
-                    <div style="flex: 1; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
+                <div class="form-row-wide" style="margin-bottom: 30px;">
+                    <div class="form-col" style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
                         <label style="color:#fcd34d; font-weight:bold; margin-bottom:10px; display:block;">☀️ Sabahçı Dersleri</label>
                         <div id="list-sabahci" class="dynamic-list"></div>
                         <button type="button" class="btn-add" onclick="addTimeBlock('sabahci')">+ Yeni Blok Ekle</button>
                     </div>
-                    <div style="flex: 1; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
+                    <div class="form-col" style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
                         <label style="color:#60a5fa; font-weight:bold; margin-bottom:10px; display:block;">🌤️ Öğlenci Dersleri</label>
                         <div id="list-oglenci" class="dynamic-list"></div>
                         <button type="button" class="btn-add" onclick="addTimeBlock('oglenci')">+ Yeni Blok Ekle</button>
@@ -192,23 +135,25 @@
                 </div>
 
                 <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; margin-bottom: 30px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom:15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;">
-                        <label style="color:#a7f3d0; font-weight:bold; margin:0; font-size:15px;">👨‍🏫 Haftalık Nöbetçi Öğretmenler</label>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom:15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; gap: 12px; flex-wrap: wrap;">
+                        <label for="day-selector" style="color:#a7f3d0; font-weight:bold; margin:0; font-size:15px;">👨‍🏫 Haftalık Nöbetçi Öğretmenler</label>
                         <select id="day-selector" style="width: 150px; padding: 8px; font-size: 13px;" onchange="renderTeachersForSelectedDay()">
-                            <option value="Pazartesi">Pazartesi</option><option value="Salı">Salı</option>
-                            <option value="Çarşamba">Çarşamba</option><option value="Perşembe">Perşembe</option>
+                            <option value="Pazartesi">Pazartesi</option>
+                            <option value="Salı">Salı</option>
+                            <option value="Çarşamba">Çarşamba</option>
+                            <option value="Perşembe">Perşembe</option>
                             <option value="Cuma">Cuma</option>
                         </select>
                     </div>
-                    
-                    <div style="display: flex; gap: 20px;">
-                        <div style="flex: 1;">
+
+                    <div class="form-row-wide">
+                        <div class="form-col">
                             <label style="color:#fcd34d; font-size:12px; margin-bottom:8px; display:block;">Sabahçı Nöbetçiler</label>
                             <div id="list-teachers-sabahci" class="dynamic-list"></div>
                             <button type="button" class="btn-add" onclick="addTeacherRow('sabahci')">+ Sabahçı Nöbet Yeri Ekle</button>
                         </div>
-                        
-                        <div style="flex: 1;">
+
+                        <div class="form-col">
                             <label style="color:#60a5fa; font-size:12px; margin-bottom:8px; display:block;">Öğlenci Nöbetçiler</label>
                             <div id="list-teachers-oglenci" class="dynamic-list"></div>
                             <button type="button" class="btn-add" onclick="addTeacherRow('oglenci')">+ Öğlenci Nöbet Yeri Ekle</button>
@@ -236,34 +181,27 @@
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 25px;">
-                    
                     <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.2);">
-                        <label style="color:#fcd34d; font-size:13px; font-weight:bold; display:block; margin-bottom:8px;">🎵 İstiklal Marşı</label>
-                        
+                        <label for="toren-link-1" style="color:#fcd34d; font-size:13px; font-weight:bold; display:block; margin-bottom:8px;">🎵 İstiklal Marşı</label>
                         <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                             <input type="file" id="file-toren-1" accept="video/mp4,video/webm" style="flex: 1; background:rgba(255,255,255,0.05); color:white; border:1px solid var(--glass-border); padding: 8px; border-radius: 6px;">
                             <button type="button" class="btn-save" style="width: auto; padding: 10px 20px; font-size: 14px;" onclick="uploadTorenVideo(1)">Yükle</button>
                         </div>
                         <div id="progress-toren-1" style="display:none; color: #60a5fa; font-size: 12px; margin-bottom: 10px; font-weight: bold;">Yükleniyor... %0</div>
-
                         <input type="text" id="toren-link-1" placeholder="YouTube Linki Buraya Gelecek veya Yapıştırın..." style="width:100%; padding:12px; margin-bottom:12px; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:white; border-radius:8px; font-size: 14px;">
-                        
                         <button type="button" class="btn-save" style="background: linear-gradient(135deg, #ef4444, #b91c1c); padding: 12px;" onclick="sendTorenCommand(1)">
                             ▶️ İstiklal Marşı'nı TV'de Başlat
                         </button>
                     </div>
-                    
+
                     <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; border: 1px solid rgba(156, 163, 175, 0.2);">
-                        <label style="color:#60a5fa; font-size:13px; font-weight:bold; display:block; margin-bottom:8px;">⏳ Saygı Duruşu + İstiklal Marşı</label>
-                        
+                        <label for="toren-link-2" style="color:#60a5fa; font-size:13px; font-weight:bold; display:block; margin-bottom:8px;">⏳ Saygı Duruşu + İstiklal Marşı</label>
                         <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                             <input type="file" id="file-toren-2" accept="video/mp4,video/webm" style="flex: 1; background:rgba(255,255,255,0.05); color:white; border:1px solid var(--glass-border); padding: 8px; border-radius: 6px;">
                             <button type="button" class="btn-save" style="width: auto; padding: 10px 20px; font-size: 14px;" onclick="uploadTorenVideo(2)">Yükle</button>
                         </div>
                         <div id="progress-toren-2" style="display:none; color: #60a5fa; font-size: 12px; margin-bottom: 10px; font-weight: bold;">Yükleniyor... %0</div>
-
                         <input type="text" id="toren-link-2" placeholder="YouTube Linki Buraya Gelecek veya Yapıştırın..." style="width:100%; padding:12px; margin-bottom:12px; background:rgba(255,255,255,0.05); border:1px solid var(--glass-border); color:white; border-radius:8px; font-size: 14px;">
-                        
                         <button type="button" class="btn-save" style="background: linear-gradient(135deg, #4b5563, #1f2937); padding: 12px;" onclick="sendTorenCommand(2)">
                             ▶️ Saygı Duruşu ve İstiklal Marşı'nı TV'de Başlat
                         </button>
@@ -280,9 +218,8 @@
                             🛑 Töreni Durdur ve Normal Yayına Dön
                         </button>
                     </div>
-
                 </div>
-                
+
                 <div style="margin-top: 30px; padding: 15px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; color: #fbbf24; font-size: 13px;">
                     <strong>Not:</strong> Video başlatıldığında TV ekranı tören moduna kilitlenir. <b>Video sona erdiğinde sistem hiçbir müdahaleye gerek kalmadan otomatik olarak normal yayın akışına geri döner.</b> Yüklediğiniz videolar YouTube kanalınıza liste dışı (reklamsız) olarak kaydedilir.
                 </div>
@@ -291,819 +228,32 @@
 
         <div id="tab-ayarlar" class="tab-content">
             <form class="setup-form" id="settings-form" style="position: relative;">
-                <div id="settings-loading-overlay" style="display: none; position: absolute; top:0; left:0; right:0; bottom:0; background:rgba(10,14,26,0.8); z-index:10; flex-direction:column; align-items:center; justify-content:center; color:white;"><div class="spinner"></div><div>Kaydediliyor...</div></div>
-                <div class="form-group"><label>Okul Adı</label><input type="text" id="s-okuladi" required></div>
-                <div class="form-group"><label>Yönetici Şifresi</label><input type="text" id="s-sifre" required></div>
-                <div class="form-group"><label>App Script URL</label><input type="text" id="s-scripturl" required></div>
-                <div style="display: flex; gap: 16px;">
-                    <div class="form-group" style="flex: 1;"><label>Şehir</label>
-                        <select id="s-sehir" required>
-                            <option value="İstanbul" data-lat="41.0082" data-lon="28.9784">İstanbul</option>
-                            <option value="Ankara" data-lat="39.9334" data-lon="32.8597">Ankara</option>
-                        </select>
+                <div id="settings-loading-overlay" style="display: none;"><div class="spinner"></div><div>Kaydediliyor...</div></div>
+                <div class="form-group"><label for="s-okuladi">Okul Adı</label><input type="text" id="s-okuladi" required></div>
+                <div class="form-group">
+                    <label for="s-sifre">Yönetici Şifresi</label>
+                    <div class="password-field-wrap">
+                        <input type="password" id="s-sifre" required autocomplete="new-password">
+                        <button type="button" id="btn-toggle-pass" class="btn-toggle-pass" title="Şifreyi göster/gizle">👁️</button>
                     </div>
-                    <div class="form-group" style="flex: 1;"><label>Enlem</label><input type="text" id="s-enlem" readonly></div>
-                    <div class="form-group" style="flex: 1;"><label>Boylam</label><input type="text" id="s-boylam" readonly></div>
                 </div>
-                <div class="form-group"><label>Okul Logo URL</label><input type="text" id="s-logourl"></div>
+                <div class="form-group"><label for="s-scripturl">App Script URL</label><input type="text" id="s-scripturl" required></div>
+                <div class="form-row">
+                    <div class="form-group form-col">
+                        <label for="s-sehir">Şehir</label>
+                        <select id="s-sehir" required></select>
+                    </div>
+                    <div class="form-group form-col"><label for="s-enlem">Enlem</label><input type="text" id="s-enlem" readonly></div>
+                    <div class="form-group form-col"><label for="s-boylam">Boylam</label><input type="text" id="s-boylam" readonly></div>
+                </div>
+                <div class="form-group"><label for="s-logourl">Okul Logo URL</label><input type="text" id="s-logourl"></div>
                 <button type="submit" class="btn-save btn-warning" id="btn-submit-settings">💾 Ayarları Kaydet</button>
                 <div class="success-message" id="settings-success-msg">✅ Ayarlar kaydedildi!</div>
-                <div class="success-message" id="settings-error-msg" style="color: #ef4444; background: rgba(239, 68, 68, 0.1);">❌ Bir hata oluştu.</div>
+                <div class="success-message error-message" id="settings-error-msg">❌ Bir hata oluştu.</div>
             </form>
         </div>
     </div>
 
-    <script>
-        // GLOBAL NÖBET VERİSİ
-        let nobetData = {
-            sabahci: [], oglenci: [],
-            ogretmenler: { 
-                "Pazartesi": {sabahci: [], oglenci: []}, 
-                "Salı": {sabahci: [], oglenci: []}, 
-                "Çarşamba": {sabahci: [], oglenci: []}, 
-                "Perşembe": {sabahci: [], oglenci: []}, 
-                "Cuma": {sabahci: [], oglenci: []} 
-            },
-            ogrenciler: []
-        };
-
-        // YENİ EKLENEN: Tören Linklerini Sheet'ten çekme fonksiyonu
-        function fetchTorenLinksFromSheet() {
-            const sheetId = localStorage.getItem('kiosk_sheet_id');
-            if (!sheetId) return;
-            const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:loadTorenLinksCb&sheet=YAN_PANEL&headers=0&t=${Date.now()}`;
-            
-            window.loadTorenLinksCb = function (json) {
-                try {
-                    if(json.table.rows.length > 0 && json.table.rows[0].c[0]) {
-                        const savedData = JSON.parse(json.table.rows[0].c[0].v);
-                        if(savedData.torenLink1) {
-                            if(document.getElementById('toren-link-1')) document.getElementById('toren-link-1').value = savedData.torenLink1;
-                            localStorage.setItem('kiosk_toren_link_1', savedData.torenLink1);
-                        }
-                        if(savedData.torenLink2) {
-                            if(document.getElementById('toren-link-2')) document.getElementById('toren-link-2').value = savedData.torenLink2;
-                            localStorage.setItem('kiosk_toren_link_2', savedData.torenLink2);
-                        }
-                    }
-                } catch (e) { console.error("Tören linkleri yüklenemedi:", e); }
-                delete window.loadTorenLinksCb;
-            };
-            const script = document.createElement('script'); script.src = url; document.body.appendChild(script);
-        }
-
-        // YENİ EKLENEN: Tören Linklerini Sheet'e kalıcı kaydetme fonksiyonu
-        function updateTorenLinksInSheet(type, newLink) {
-            const sheetId = localStorage.getItem('kiosk_sheet_id');
-            const scriptUrl = localStorage.getItem('kiosk_script_url');
-            if (!sheetId || !scriptUrl) return;
-
-            const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:updateTorenCb&sheet=YAN_PANEL&headers=0&t=${Date.now()}`;
-            
-            window.updateTorenCb = async function (json) {
-                try {
-                    let savedData = {};
-                    if(json.table.rows.length > 0 && json.table.rows[0].c[0]) {
-                        savedData = JSON.parse(json.table.rows[0].c[0].v);
-                    }
-
-                    if (type === 1) savedData.torenLink1 = newLink;
-                    if (type === 2) savedData.torenLink2 = newLink;
-
-                    await fetch(scriptUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ sheetId: sheetId, action: 'saveSidebarData', sidebarData: savedData })
-                    });
-                } catch (e) { console.error("Tören linki güncellenirken hata:", e); }
-                delete window.updateTorenCb;
-            };
-            const script = document.createElement('script'); script.src = url; document.body.appendChild(script);
-        }
-
-        // --- TÖREN MODU İÇİN BİLGİSAYARDAN YOUTUBE'A DOĞRUDAN VİDEO YÜKLEME ---
-        async function uploadTorenVideo(type) {
-            const fileInput = document.getElementById('file-toren-' + type);
-            if (fileInput.files.length === 0) { alert('Lütfen önce bilgisayarınızdan bir video dosyası seçin!'); return; }
-            
-            const file = fileInput.files[0];
-            if (!file.type.startsWith('video/')) { alert('Lütfen sadece video formatında bir dosya seçin!'); return; }
-
-            const scriptUrl = localStorage.getItem('kiosk_script_url');
-            const sheetId = localStorage.getItem('kiosk_sheet_id');
-            const progText = document.getElementById('progress-toren-' + type);
-            const linkInput = document.getElementById('toren-link-' + type);
-            
-            progText.style.display = 'block';
-            progText.style.color = '#60a5fa';
-            progText.textContent = 'YouTube için yetki alınıyor...';
-            
-            try {
-                // 1. YouTube API'den geçici yükleme linki iste
-                const urlResp = await fetch(scriptUrl, { 
-                    method: 'POST', 
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ 
-                        sheetId: sheetId, 
-                        action: 'getYouTubeUploadUrl', 
-                        videoTitle: type === 1 ? 'Okul İstiklal Marşı Töreni' : 'Okul Saygı Duruşu ve İstiklal Marşı Töreni', 
-                        mimeType: file.type, 
-                        size: file.size, 
-                        origin: window.location.origin 
-                    }) 
-                });
-                
-                const responseJson = await urlResp.json();
-                if(responseJson.status === "error") throw new Error(responseJson.message);
-                
-                const uploadUrl = responseJson.uploadUrl;
-                const CHUNK = 2 * 1024 * 1024; // 2MB Parçalarla yükleme
-                let uploaded = 0;
-                
-                // 2. Parça Parça (Chunked) Yükleme işlemi
-                while (uploaded < file.size) {
-                    const end = Math.min(uploaded + CHUNK, file.size);
-                    const put = await fetch(uploadUrl, { 
-                        method: 'PUT', 
-                        headers: { 'Content-Range': `bytes ${uploaded}-${end - 1}/${file.size}` }, 
-                        body: file.slice(uploaded, end) 
-                    });
-                    
-                    if (put.status === 308) { 
-                        uploaded = end; 
-                        progText.textContent = `YouTube Kanalına Yükleniyor... %${Math.round((uploaded/file.size)*100)}`; 
-                    }
-                    else if (put.status === 200 || put.status === 201) { 
-                        const vid = (await put.json()).id; 
-                        const finalLink = `https://www.youtube.com/watch?v=${vid}`;
-                        
-                        // Linki inputa yaz ve tarayıcıya kaydet
-                        linkInput.value = finalLink;
-                        localStorage.setItem('kiosk_toren_link_' + type, finalLink);
-
-                        // YENİ EKLENEN: Linki Google Sheet'e kalıcı olarak kaydet
-                        updateTorenLinksInSheet(type, finalLink);
-                        
-                        progText.style.color = '#10b981';
-                        progText.textContent = '✅ Video Başarıyla YouTube Kanalınıza Yüklendi ve Kaydedildi!';
-                        setTimeout(() => progText.style.display = 'none', 5000);
-                        break; 
-                    }
-                }
-            } catch (e) {
-                progText.style.color = '#ef4444';
-                progText.textContent = '❌ Hata: ' + e.message;
-            }
-        }
-
-        // TÖREN MODU İÇİN LOCALSTORAGE LİNKLERİ YÜKLE
-        document.addEventListener('DOMContentLoaded', () => {
-            const savedLink1 = localStorage.getItem('kiosk_toren_link_1');
-            const savedLink2 = localStorage.getItem('kiosk_toren_link_2');
-            if(savedLink1 && document.getElementById('toren-link-1')) document.getElementById('toren-link-1').value = savedLink1;
-            if(savedLink2 && document.getElementById('toren-link-2')) document.getElementById('toren-link-2').value = savedLink2;
-
-            // YENİ EKLENEN: Sheet üzerinden en güncel linkleri getir (Başka bir cihazdan eklenmiş olabilir)
-            fetchTorenLinksFromSheet();
-        });
-
-        // TÖREN KOMUTU VEYA İPTAL GÖNDERME
-        async function sendTorenCommand(typeOrCommand) {
-            let videoUrl = "";
-            
-            if (typeOrCommand === 'STOP') {
-                videoUrl = "STOP";
-            } else {
-                const inputId = typeOrCommand === 1 ? 'toren-link-1' : 'toren-link-2';
-                videoUrl = document.getElementById(inputId).value.trim();
-
-                if (!videoUrl || !videoUrl.includes('youtu')) {
-                    alert("Lütfen önce bir video yükleyin veya geçerli bir YouTube linki yapıştırın!");
-                    return;
-                }
-                localStorage.setItem('kiosk_toren_link_' + typeOrCommand, videoUrl);
-
-                // YENİ EKLENEN: Manuel bir link yapıştırıldığında da bunu Google Sheet'e kaydet
-                updateTorenLinksInSheet(typeOrCommand, videoUrl);
-            }
-
-            const scriptUrl = localStorage.getItem('kiosk_script_url');
-            const sheetId = localStorage.getItem('kiosk_sheet_id');
-            const statusDiv = document.getElementById('toren-status');
-
-            statusDiv.style.display = 'block';
-            statusDiv.style.background = "rgba(59, 130, 246, 0.1)";
-            statusDiv.style.color = "#60a5fa";
-            statusDiv.textContent = typeOrCommand === 'STOP' ? "⏳ Durdurma komutu iletiliyor..." : "⏳ Komut iletiliyor...";
-
-            try {
-                const resp = await fetch(scriptUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ sheetId: sheetId, action: 'setCommand', command: videoUrl })
-                });
-                const res = await resp.json();
-                if(res.status === 'success') {
-                    if (typeOrCommand === 'STOP') {
-                        statusDiv.style.background = "rgba(245, 158, 11, 0.1)";
-                        statusDiv.style.color = "#f59e0b";
-                        statusDiv.textContent = "🛑 Komut alındı! TV normal yayına dönüyor...";
-                    } else {
-                        statusDiv.style.background = "rgba(16,185,129,0.1)";
-                        statusDiv.style.color = "#10b981";
-                        statusDiv.textContent = "✅ Komut TV'ye iletildi. Yayın hemen başlıyor!";
-                    }
-                    
-                    // GÜNCELLENEN KISIM: 6 Saniye sonra uyarı kutusunu gizle
-                    setTimeout(() => {
-                        statusDiv.style.display = 'none';
-                    }, 6000);
-                }
-            } catch (e) {
-                statusDiv.style.background = "rgba(239, 68, 68, 0.1)";
-                statusDiv.style.color = "#f87171";
-                statusDiv.textContent = "❌ Hata oluştu! İnternet bağlantınızı kontrol edin.";
-                
-                setTimeout(() => {
-                    statusDiv.style.display = 'none';
-                }, 6000);
-            }
-        }
-
-        (function () {
-            let isAuthenticated = false; 
-            let savedPassword = localStorage.getItem('kiosk_admin_password'); 
-            let currentEditRowIndex = null; 
-            const MAX_VISIBLE_ITEMS = 7;
-            
-            const loginOverlay = document.getElementById('login-overlay'); 
-            const tabBtns = document.querySelectorAll('.tab-btn'); 
-            const tabContents = document.querySelectorAll('.tab-content');
-
-            function switchTab(tabId) {
-                tabBtns.forEach(b => b.classList.remove('active')); 
-                tabContents.forEach(c => c.classList.remove('active'));
-                
-                const btn = document.querySelector(`[data-tab="${tabId}"]`); 
-                const content = document.getElementById(tabId);
-                if (btn) btn.classList.add('active'); 
-                if (content) content.classList.add('active');
-                
-                if (tabId === 'tab-icerik') fetchExistingContents();
-                if (tabId === 'tab-nobet') fetchSidebarDataForSetup();
-                
-                // YENİ EKLENEN ÇÖZÜM: Kullanıcı Tören sekmesine tıkladığında Sheet'ten en güncel veriyi çek
-                if (tabId === 'tab-toren') fetchTorenLinksFromSheet();
-
-                if (tabId === 'tab-ayarlar') {
-                    document.getElementById('s-okuladi').value = localStorage.getItem('kiosk_school_name') || ''; 
-                    document.getElementById('s-sifre').value = localStorage.getItem('kiosk_admin_password') || '';
-                    document.getElementById('s-scripturl').value = localStorage.getItem('kiosk_script_url') || '';
-                    document.getElementById('s-sehir').value = localStorage.getItem('kiosk_weather_city') || 'İstanbul';
-                    document.getElementById('s-enlem').value = localStorage.getItem('kiosk_weather_lat') || ''; 
-                    document.getElementById('s-boylam').value = localStorage.getItem('kiosk_weather_lon') || '';
-                    document.getElementById('s-logourl').value = localStorage.getItem('kiosk_school_logo') || '';
-                }
-            }
-
-            tabBtns.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const targetTab = btn.dataset.tab; 
-                    document.getElementById('login-error').style.display = 'none';
-                    if ((targetTab === 'tab-kurulum' || targetTab === 'tab-ayarlar' || targetTab === 'tab-nobet' || targetTab === 'tab-toren') && savedPassword && !isAuthenticated) { 
-                        loginOverlay.dataset.targetTab = targetTab; 
-                        loginOverlay.style.display = 'flex'; 
-                    } else { 
-                        switchTab(targetTab); 
-                    }
-                });
-            });
-
-            document.getElementById('login-form').addEventListener('submit', function (e) {
-                e.preventDefault();
-                if (document.getElementById('login-password').value === savedPassword) { 
-                    isAuthenticated = true; loginOverlay.style.display = 'none'; 
-                    switchTab(loginOverlay.dataset.targetTab || 'tab-kurulum'); 
-                } else { document.getElementById('login-error').style.display = 'block'; }
-            });
-            
-            document.getElementById('btn-login-cancel').addEventListener('click', function () { 
-                loginOverlay.style.display = 'none'; switchTab('tab-icerik'); 
-            });
-
-            document.getElementById('s-sehir').addEventListener('change', function () {
-                var s = this.options[this.selectedIndex]; 
-                if (s && s.dataset.lat) { 
-                    document.getElementById('s-enlem').value = s.dataset.lat; 
-                    document.getElementById('s-boylam').value = s.dataset.lon; 
-                }
-            });
-
-            const fileInputElem = document.getElementById('c-file');
-            if(fileInputElem) {
-                fileInputElem.addEventListener('change', function(e) {
-                    const container = document.getElementById('cover-selection-container');
-                    const optionsDiv = document.getElementById('cover-options');
-                    optionsDiv.innerHTML = '';
-                    
-                    const files = Array.from(this.files);
-                    const imageFiles = files.filter(f => f.type.startsWith('image/'));
-                    
-                    if (files.length > 1 && imageFiles.length > 0) {
-                        container.style.display = 'block';
-                        imageFiles.forEach((file, index) => {
-                            const div = document.createElement('div');
-                            div.style.display = 'flex';
-                            div.style.alignItems = 'center';
-                            div.style.gap = '8px';
-                            div.innerHTML = `
-                                <input type="radio" name="cover_file" value="${file.name}" id="cover_${index}" ${index === 0 ? 'checked' : ''} style="width: auto; margin:0; cursor:pointer;">
-                                <label for="cover_${index}" style="margin:0; font-size:13px; color:white; text-transform:none; letter-spacing:normal; cursor:pointer;">${file.name}</label>
-                            `;
-                            optionsDiv.appendChild(div);
-                        });
-                    } else {
-                        container.style.display = 'none';
-                    }
-                });
-            }
-
-            window.addTimeBlock = function(type, start = "", end = "") {
-                const container = document.getElementById(`list-${type}`);
-                const idx = container.children.length + 1;
-                const div = document.createElement('div'); div.className = 'dynamic-row';
-                div.innerHTML = `
-                    <div class="lbl">${idx}. Blok</div>
-                    <input type="time" class="inp-start" value="${start}" required>
-                    <span style="color:#94a3b8;">-</span>
-                    <input type="time" class="inp-end" value="${end}" required>
-                    <button type="button" class="btn-del" onclick="this.parentElement.remove(); window.updateLabels('list-${type}')">X</button>
-                `;
-                container.appendChild(div);
-            };
-
-            window.updateLabels = function(containerId) {
-                const rows = document.getElementById(containerId).querySelectorAll('.dynamic-row');
-                rows.forEach((r, i) => { r.querySelector('.lbl').textContent = `${i + 1}. Blok`; });
-            };
-
-            window.addTeacherRow = function(type, loc = "", name = "") {
-                const container = document.getElementById(`list-teachers-${type}`);
-                const div = document.createElement('div'); div.className = 'dynamic-row';
-                div.innerHTML = `
-                    <input type="text" class="inp-loc" value="${loc}" placeholder="Nöbet Yeri (Örn: Zemin)" style="flex: 1;" required>
-                    <input type="text" class="inp-name" value="${name}" placeholder="Öğretmen" style="flex: 1;" required>
-                    <button type="button" class="btn-del" onclick="this.parentElement.remove()">X</button>
-                `;
-                container.appendChild(div);
-            };
-
-            window.addStudentRow = function(loc = "", name = "") {
-                const container = document.getElementById('list-students');
-                const div = document.createElement('div'); div.className = 'dynamic-row';
-                div.innerHTML = `
-                    <input type="text" class="inp-loc" value="${loc}" placeholder="Sınıf" style="flex: 1;" required>
-                    <input type="text" class="inp-name" value="${name}" placeholder="Öğrenci Adı Soyadı" style="flex: 2;" required>
-                    <button type="button" class="btn-del" onclick="this.parentElement.remove()">X</button>
-                `;
-                container.appendChild(div);
-            };
-
-            window.saveCurrentDayTeachers = function() {
-                const daySelector = document.getElementById('day-selector');
-                const currentDay = daySelector.value;
-                if(!currentDay) return;
-
-                nobetData.ogretmenler[currentDay] = { sabahci: [], oglenci: [] };
-                
-                document.querySelectorAll('#list-teachers-sabahci .dynamic-row').forEach(row => {
-                    const loc = row.querySelector('.inp-loc').value.trim();
-                    const name = row.querySelector('.inp-name').value.trim();
-                    if(loc || name) nobetData.ogretmenler[currentDay].sabahci.push({ loc, name });
-                });
-                document.querySelectorAll('#list-teachers-oglenci .dynamic-row').forEach(row => {
-                    const loc = row.querySelector('.inp-loc').value.trim();
-                    const name = row.querySelector('.inp-name').value.trim();
-                    if(loc || name) nobetData.ogretmenler[currentDay].oglenci.push({ loc, name });
-                });
-            };
-
-            window.renderTeachersForSelectedDay = function() {
-                const daySelector = document.getElementById('day-selector');
-                const prevDay = daySelector.dataset.prev;
-                
-                if (prevDay) {
-                    nobetData.ogretmenler[prevDay] = { sabahci: [], oglenci: [] };
-                    document.querySelectorAll('#list-teachers-sabahci .dynamic-row').forEach(row => {
-                        const loc = row.querySelector('.inp-loc').value.trim();
-                        const name = row.querySelector('.inp-name').value.trim();
-                        if(loc || name) nobetData.ogretmenler[prevDay].sabahci.push({ loc, name });
-                    });
-                    document.querySelectorAll('#list-teachers-oglenci .dynamic-row').forEach(row => {
-                        const loc = row.querySelector('.inp-loc').value.trim();
-                        const name = row.querySelector('.inp-name').value.trim();
-                        if(loc || name) nobetData.ogretmenler[prevDay].oglenci.push({ loc, name });
-                    });
-                }
-
-                const newDay = daySelector.value;
-                daySelector.dataset.prev = newDay;
-                
-                document.getElementById('list-teachers-sabahci').innerHTML = '';
-                document.getElementById('list-teachers-oglenci').innerHTML = '';
-                
-                const sItems = (nobetData.ogretmenler[newDay] || {}).sabahci || [];
-                const oItems = (nobetData.ogretmenler[newDay] || {}).oglenci || [];
-                
-                if(sItems.length === 0) window.addTeacherRow('sabahci'); else sItems.forEach(i => window.addTeacherRow('sabahci', i.loc, i.name));
-                if(oItems.length === 0) window.addTeacherRow('oglenci'); else oItems.forEach(i => window.addTeacherRow('oglenci', i.loc, i.name));
-            };
-
-            function fetchSidebarDataForSetup() {
-                const sheetId = localStorage.getItem('kiosk_sheet_id'); if (!sheetId) return;
-                const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:loadSidebarCb&sheet=YAN_PANEL&headers=0&t=${Date.now()}`;
-                
-                window.loadSidebarCb = function (json) {
-                    try {
-                        if(json.table.rows.length > 0 && json.table.rows[0].c[0]) {
-                            const savedData = JSON.parse(json.table.rows[0].c[0].v);
-                            
-                            // Nöbetçi öğrencilerin listesini kontrol et ve eskiyse sıfırla
-                            const now = new Date();
-                            const todayStr = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,'0') + "-" + String(now.getDate()).padStart(2,'0');
-                            
-                            if (savedData.studentSaveDate && savedData.studentSaveDate !== todayStr) {
-                                savedData.ogrenciler = []; 
-                                const scriptUrl = localStorage.getItem('kiosk_script_url');
-                                const cleanSheetId = localStorage.getItem('kiosk_sheet_id');
-                                if (scriptUrl && cleanSheetId) {
-                                    fetch(scriptUrl, {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                                        body: JSON.stringify({ sheetId: cleanSheetId, action: 'saveSidebarData', sidebarData: savedData })
-                                    }).catch(e => console.log('Otomatik temizleme işlemi başarısız', e));
-                                }
-                            }
-                            
-                            // YENİ EKLENEN: Sidebar datası çekildiğinde Tören linklerini de güncelle (Garanti önlem)
-                            if(savedData.torenLink1) {
-                                if(document.getElementById('toren-link-1')) document.getElementById('toren-link-1').value = savedData.torenLink1;
-                                localStorage.setItem('kiosk_toren_link_1', savedData.torenLink1);
-                            }
-                            if(savedData.torenLink2) {
-                                if(document.getElementById('toren-link-2')) document.getElementById('toren-link-2').value = savedData.torenLink2;
-                                localStorage.setItem('kiosk_toren_link_2', savedData.torenLink2);
-                            }
-
-                            document.getElementById('list-sabahci').innerHTML = '';
-                            if(savedData.sabahci) savedData.sabahci.forEach(b => window.addTimeBlock('sabahci', b.start, b.end));
-                            
-                            document.getElementById('list-oglenci').innerHTML = '';
-                            if(savedData.oglenci) savedData.oglenci.forEach(b => window.addTimeBlock('oglenci', b.start, b.end));
-                            
-                            document.getElementById('list-students').innerHTML = '';
-                            if(savedData.ogrenciler) savedData.ogrenciler.forEach(s => window.addStudentRow(s.loc, s.name));
-
-                            if(savedData.ogretmenler) {
-                                for(let day in savedData.ogretmenler) {
-                                    if (Array.isArray(savedData.ogretmenler[day])) {
-                                        nobetData.ogretmenler[day] = { sabahci: savedData.ogretmenler[day], oglenci: [] };
-                                    } else {
-                                        nobetData.ogretmenler[day] = savedData.ogretmenler[day];
-                                    }
-                                }
-                            }
-                            
-                            const daySelector = document.getElementById('day-selector');
-                            daySelector.value = 'Pazartesi';
-                            delete daySelector.dataset.prev; 
-                            window.renderTeachersForSelectedDay();
-                        }
-                    } catch (e) { console.error(e); }
-                    delete window.loadSidebarCb;
-                };
-                const script = document.createElement('script'); script.src = url; document.body.appendChild(script);
-            }
-
-            const nobetForm = document.getElementById('nobet-form');
-            if (nobetForm) {
-                nobetForm.addEventListener('submit', async function(e) {
-                    e.preventDefault();
-                    window.saveCurrentDayTeachers();
-                    
-                    const now = new Date();
-                    const todayStr = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,'0') + "-" + String(now.getDate()).padStart(2,'0');
-
-                    // YENİ EKLENEN: Nöbet verisini kaydederken var olan tören linklerini ve tarihi korumak için finalData'ya ekledik
-                    let finalData = { 
-                        sabahci: [], 
-                        oglenci: [], 
-                        ogretmenler: nobetData.ogretmenler, 
-                        ogrenciler: [],
-                        studentSaveDate: todayStr,
-                        torenLink1: localStorage.getItem('kiosk_toren_link_1') || '',
-                        torenLink2: localStorage.getItem('kiosk_toren_link_2') || ''
-                    };
-                    
-                    document.querySelectorAll('#list-sabahci .dynamic-row').forEach(r => {
-                        finalData.sabahci.push({ start: r.querySelector('.inp-start').value, end: r.querySelector('.inp-end').value });
-                    });
-                    document.querySelectorAll('#list-oglenci .dynamic-row').forEach(r => {
-                        finalData.oglenci.push({ start: r.querySelector('.inp-start').value, end: r.querySelector('.inp-end').value });
-                    });
-                    document.querySelectorAll('#list-students .dynamic-row').forEach(r => {
-                        finalData.ogrenciler.push({ loc: r.querySelector('.inp-loc').value, name: r.querySelector('.inp-name').value });
-                    });
-
-                    const scriptUrl = localStorage.getItem('kiosk_script_url');
-                    const cleanSheetId = localStorage.getItem('kiosk_sheet_id');
-                    const overlay = document.getElementById('nobet-loading');
-                    overlay.style.display = 'flex';
-
-                    try {
-                        const resp = await fetch(scriptUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                            body: JSON.stringify({ sheetId: cleanSheetId, action: 'saveSidebarData', sidebarData: finalData })
-                        });
-                        const res = await resp.json();
-                        overlay.style.display = 'none';
-                        if(res.status === 'success') {
-                            document.getElementById('nobet-success-msg').style.display = 'block';
-                            setTimeout(() => document.getElementById('nobet-success-msg').style.display = 'none', 3000);
-                        } else { alert("Hata: " + res.message); }
-                    } catch (error) { overlay.style.display = 'none'; alert("Bağlantı hatası: " + error.message); }
-                });
-            }
-
-            function fetchExistingContents() {
-                const sheetId = localStorage.getItem('kiosk_sheet_id'); if (!sheetId) return;
-                const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json;responseHandler:loadContentsCallback&sheet=DUYURULAR&headers=1&t=${new Date().getTime()}`;
-                window.loadContentsCallback = function (json) { try { renderContentList(json.table.rows); } catch (e) {} delete window.loadContentsCallback; };
-                const script = document.createElement('script'); script.src = url; document.body.appendChild(script);
-            }
-
-            function renderContentList(rows) {
-                const container = document.getElementById('content-list-container'); if (!container) return;
-                container.innerHTML = `<div style="border-bottom:1px solid var(--glass-border); padding-bottom:12px; margin-bottom:16px;"><h3>Yayın Akışı Yönetimi</h3></div>`;
-                if (!rows || rows.length === 0) { container.innerHTML += '<p>Tabloda içerik bulunmuyor.</p>'; return; }
-                let activeCount = 0;
-                rows.forEach((row, index) => {
-                    const rowIndex = index + 2; const baslik = row.c[0] ? (row.c[0].v || '') : ''; const kategori = row.c[2] ? (row.c[2].v || 'duyuru') : 'duyuru'; const isAktif = (row.c[4] ? (row.c[4].v || 'EVET') : 'EVET').toString().toUpperCase() === 'EVET';
-                    let statusHtml = ''; if (isAktif) { activeCount++; statusHtml = activeCount <= MAX_VISIBLE_ITEMS ? '<span class="badge" style="color: #10b981;">📺 YAYINDA</span>' : '<span class="badge" style="color: #fbbf24;">📁 YEDEK</span>'; } else { statusHtml = '<span class="badge" style="color: #f87171;">❌ KAPALI</span>'; }
-                    const itemDiv = document.createElement('div'); itemDiv.className = 'content-item'; itemDiv.style.opacity = isAktif ? '1' : '0.4';
-                    itemDiv.innerHTML = `<div class="content-item-info"><h4>${statusHtml} ${baslik} <span class="badge category-badge">${kategori}</span></h4></div><div class="content-item-actions"><button type="button" class="btn-icon move move-up" data-index="${rowIndex}" ${index === 0 ? 'disabled' : ''}>▲</button><button type="button" class="btn-icon move move-down" data-index="${rowIndex}" ${index === rows.length - 1 ? 'disabled' : ''}>▼</button><button type="button" class="btn-icon edit" data-index="${rowIndex}">Düzenle</button><button type="button" class="btn-icon delete" data-index="${rowIndex}">Sil</button></div>`;
-                    
-                    itemDiv.querySelector('.edit').addEventListener('click', () => startEditing(rowIndex, row));
-                    const gorselUrl = row.c[6] ? (row.c[6].v || '') : ''; const videoUrl = row.c[7] ? (row.c[7].v || '') : '';
-                    itemDiv.querySelector('.delete').addEventListener('click', () => deleteItem(rowIndex, gorselUrl, videoUrl));
-                    itemDiv.querySelector('.move-up').addEventListener('click', (e) => { if (!e.target.disabled) moveItem(rowIndex, 'up'); });
-                    itemDiv.querySelector('.move-down').addEventListener('click', (e) => { if (!e.target.disabled) moveItem(rowIndex, 'down'); });
-                    container.appendChild(itemDiv);
-                });
-            }
-
-            async function moveItem(rowIndex, direction) {
-                const scriptUrl = localStorage.getItem('kiosk_script_url'); document.getElementById('loading-overlay').style.display = 'flex';
-                try { await fetch(scriptUrl, { method: 'POST', body: JSON.stringify({ sheetId: localStorage.getItem('kiosk_sheet_id'), action: 'moveContent', rowIndex: rowIndex, direction: direction }) }); fetchExistingContents(); document.getElementById('loading-overlay').style.display = 'none'; } catch (e) { alert('Hata: ' + e.message); }
-            }
-
-            function startEditing(rowIndex, row) {
-                currentEditRowIndex = rowIndex; 
-                document.getElementById('form-title').textContent = `İÇERİĞİ DÜZENLE`; 
-                document.getElementById('btn-submit-content').innerHTML = '💾 Kaydet'; 
-                document.getElementById('btn-cancel-edit').style.display = 'block';
-                document.getElementById('cover-selection-container').style.display = 'none'; 
-                
-                document.getElementById('c-baslik').value = row.c[0] ? (row.c[0].v || '') : ''; 
-                document.getElementById('c-icerik').value = row.c[1] ? (row.c[1].v || '') : ''; 
-                document.getElementById('c-kategori').value = (row.c[2] ? (row.c[2].v || 'duyuru') : 'duyuru').toString().toLowerCase(); 
-                document.getElementById('c-aktif').value = (row.c[4] ? (row.c[4].v || 'EVET') : 'EVET').toString().toUpperCase(); 
-                document.getElementById('c-bant').value = (row.c[5] ? (row.c[5].v || 'HAYIR') : 'HAYIR').toString().toUpperCase(); 
-                document.getElementById('c-gorsel-url').value = row.c[6] ? (row.c[6].v || '') : ''; 
-                document.getElementById('c-video-url').value = row.c[7] ? (row.c[7].v || '') : ''; 
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-
-            document.getElementById('btn-cancel-edit').addEventListener('click', () => { 
-                currentEditRowIndex = null; 
-                document.getElementById('form-title').textContent = 'YENİ İÇERİK EKLE'; 
-                document.getElementById('btn-submit-content').innerHTML = '🚀 Tabloya Ekle'; 
-                document.getElementById('btn-cancel-edit').style.display = 'none'; 
-                document.getElementById('content-form').reset(); 
-                document.getElementById('upload-progress-container').style.display = 'none'; 
-                document.getElementById('cover-selection-container').style.display = 'none'; 
-            });
-
-            async function deleteItem(rowIndex, gorselUrl, videoUrl) {
-                if (!confirm('Bu içeriği tamamen silmek istediğinize emin misiniz?')) return;
-                let deleteMedia = false; if (gorselUrl || videoUrl) { deleteMedia = confirm('Bu duyuruya ait bir medya dosyası var.\n\nSistemden (Drive / YouTube) tamamen SİLİNSİN Mİ?'); }
-                const overlay = document.getElementById('loading-overlay'); overlay.style.display = 'flex';
-                try {
-                    await fetch(localStorage.getItem('kiosk_script_url'), { method: 'POST', body: JSON.stringify({ sheetId: localStorage.getItem('kiosk_sheet_id'), action: 'deleteContent', rowIndex: rowIndex, deleteMedia: deleteMedia }) });
-                    fetchExistingContents(); overlay.style.display = 'none'; if (currentEditRowIndex === rowIndex) document.getElementById('btn-cancel-edit').click();
-                } catch (e) { overlay.style.display = 'none'; alert('Silme başarısız!'); }
-            }
-
-            function runMagicSetup(sheetInput, isSilentLoad) {
-                let cleanSheetId = sheetInput.includes('docs.google.com') ? sheetInput.match(/\/d\/([a-zA-Z0-9_-]+)/)[1] : sheetInput;
-                const url = `https://docs.google.com/spreadsheets/d/${cleanSheetId}/gviz/tq?tqx=out:json;responseHandler:magicSetupCallback&sheet=AYARLAR&headers=0`;
-                if (!isSilentLoad) document.getElementById('setup-loading').style.display = 'flex';
-                window.magicSetupCallback = function (json) {
-                    try {
-                        let settings = {}; json.table.rows.forEach(row => { if (row.c && row.c.length >= 2) { let k = (row.c[0]?.v || '').toString().replace(/\s+/g, '').toLowerCase(); if (k) settings[k] = (row.c[1]?.v || '').toString().trim(); } });
-                        localStorage.setItem('kiosk_sheet_id', cleanSheetId);
-                        for (let key in settings) {
-                            if (key.includes('scripturl')) localStorage.setItem('kiosk_script_url', settings[key]);
-                            else if (key.includes('okuladi')) localStorage.setItem('kiosk_school_name', settings[key]);
-                            else if (key.includes('sifre')) { localStorage.setItem('kiosk_admin_password', settings[key]); savedPassword = settings[key]; }
-                            else if (key.includes('logourl')) localStorage.setItem('kiosk_school_logo', settings[key]);
-                        }
-                        if (!isSilentLoad) { document.getElementById('setup-loading').style.display = 'none'; document.getElementById('success-msg').style.display = 'block'; setTimeout(() => switchTab('tab-icerik'), 1500); } 
-                        else switchTab('tab-icerik');
-                    } catch (e) { if (!isSilentLoad) { alert("Hata!"); document.getElementById('setup-loading').style.display = 'none'; } }
-                    delete window.magicSetupCallback;
-                };
-                const script = document.createElement('script'); script.src = url; document.body.appendChild(script);
-            }
-
-            const localSheetId = localStorage.getItem('kiosk_sheet_id'); if (localSheetId) { document.getElementById('sheet-id').value = localSheetId; runMagicSetup(localSheetId, true); } else { switchTab('tab-kurulum'); }
-            document.getElementById('setup-form').addEventListener('submit', function (e) { e.preventDefault(); runMagicSetup(document.getElementById('sheet-id').value.trim(), false); });
-            document.getElementById('btn-demo').addEventListener('click', function () { window.location.href = 'index.html'; });
-            document.getElementById('btn-reset').addEventListener('click', function () { if (confirm('Sıfırlansın mı?')) { localStorage.clear(); window.location.reload(); } });
-
-            const contentForm = document.getElementById('content-form');
-            if (contentForm) {
-                contentForm.addEventListener('submit', async function (e) {
-                    e.preventDefault();
-                    const scriptUrl = localStorage.getItem('kiosk_script_url');
-                    const cleanSheetId = localStorage.getItem('kiosk_sheet_id');
-                    const btnSubmit = document.getElementById('btn-submit-content');
-                    const overlay = document.getElementById('loading-overlay');
-                    const errorMsg = document.getElementById('content-error-msg');
-                    const progContainer = document.getElementById('upload-progress-container');
-                    const progBar = document.getElementById('upload-progress-bar');
-                    const progText = document.getElementById('upload-progress-text');
-
-                    overlay.style.display = 'flex';
-                    errorMsg.style.display = 'none';
-                    btnSubmit.disabled = true;
-
-                    try {
-                        let manualGorsel = document.getElementById('c-gorsel-url').value.trim();
-                        let manualVideo = document.getElementById('c-video-url').value.trim();
-                        const fileInput = document.getElementById('c-file');
-                        
-                        let uploadedGLinks = [];
-                        let uploadedVLinks = [];
-                        
-                        let coverFileName = null;
-                        let coverUrl = "";
-                        const coverSelectionContainer = document.getElementById('cover-selection-container');
-                        if (coverSelectionContainer.style.display === 'block') {
-                            const selectedRadio = document.querySelector('input[name="cover_file"]:checked');
-                            if (selectedRadio) {
-                                coverFileName = selectedRadio.value;
-                            }
-                        }
-
-                        if (fileInput.files.length > 0) {
-                            progContainer.style.display = 'block';
-                            for (let i = 0; i < fileInput.files.length; i++) {
-                                const file = fileInput.files[i];
-                                progText.textContent = `Yükleniyor (${i+1}/${fileInput.files.length}): ${file.name}`;
-                                progBar.style.width = '0%';
-
-                                if (file.type.startsWith('image/')) {
-                                    const base64 = await new Promise(r => { const rd = new FileReader(); rd.onload = e => r(e.target.result); rd.readAsDataURL(file); });
-                                    const resp = await fetch(scriptUrl, { 
-                                        method: 'POST', 
-                                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                                        body: JSON.stringify({ sheetId: cleanSheetId, action: 'uploadFile', file: { name: file.name, mimeType: file.type, content: base64 } }) 
-                                    });
-                                    const res = await resp.json();
-                                    
-                                    if (res.status === 'success' && res.url) { 
-                                        if (coverFileName === file.name) {
-                                            coverUrl = res.url;
-                                        } else {
-                                            uploadedGLinks.push(res.url); 
-                                        }
-                                    } else { 
-                                        throw new Error(res.message || "Resim linki alınamadı"); 
-                                    }
-                                    progBar.style.width = '100%';
-                                } 
-                                else if (file.type.startsWith('video/')) {
-                                    const urlResp = await fetch(scriptUrl, { 
-                                        method: 'POST', 
-                                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                                        body: JSON.stringify({ sheetId: cleanSheetId, action: 'getYouTubeUploadUrl', videoTitle: document.getElementById('c-baslik').value, mimeType: file.type, size: file.size, origin: window.location.origin }) 
-                                    });
-                                    const uploadUrl = (await urlResp.json()).uploadUrl;
-                                    const CHUNK = 2 * 1024 * 1024; let uploaded = 0;
-                                    while (uploaded < file.size) {
-                                        const end = Math.min(uploaded + CHUNK, file.size);
-                                        const put = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${uploaded}-${end - 1}/${file.size}` }, body: file.slice(uploaded, end) });
-                                        if (put.status === 308) { uploaded = end; progBar.style.width = Math.round((uploaded/file.size)*100) + '%'; }
-                                        else if (put.status === 200 || put.status === 201) { const vid = (await put.json()).id; uploadedVLinks.push(`https://www.youtube.com/watch?v=${vid}`); break; }
-                                    }
-                                }
-                            }
-                        }
-
-                        if (coverUrl) {
-                            uploadedGLinks.unshift(coverUrl);
-                        }
-
-                        let finalGorsel = [manualGorsel, ...uploadedGLinks].filter(Boolean).join(',');
-                        let finalVideo = [manualVideo, ...uploadedVLinks].filter(Boolean).join(',');
-
-                        document.getElementById('loading-text').textContent = 'Google Sheet güncelleniyor...';
-                        const finalPayload = {
-                            sheetId: cleanSheetId,
-                            action: currentEditRowIndex ? 'editContent' : 'addContent',
-                            rowIndex: currentEditRowIndex,
-                            item: {
-                                baslik: document.getElementById('c-baslik').value.trim(),
-                                icerik: document.getElementById('c-icerik').value.trim(),
-                                kategori: document.getElementById('c-kategori').value,
-                                tarih: document.getElementById('c-tarih').value,
-                                aktif: document.getElementById('c-aktif').value,
-                                bant: document.getElementById('c-bant').value,
-                                gorsel: finalGorsel,
-                                video: finalVideo
-                            }
-                        };
-
-                        const finalResp = await fetch(scriptUrl, { 
-                            method: 'POST', 
-                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                            body: JSON.stringify(finalPayload) 
-                        });
-                        const finalData = await finalResp.json();
-                        
-                        if (finalData.status === 'success') {
-                            overlay.style.display = 'none'; btnSubmit.disabled = false;
-                            document.getElementById('btn-cancel-edit').click(); fetchExistingContents();
-                            document.getElementById('content-success-msg').style.display = 'block'; setTimeout(() => { document.getElementById('content-success-msg').style.display = 'none'; }, 4000);
-                        } else { throw new Error(finalData.message); }
-
-                    } catch (error) {
-                        overlay.style.display = 'none'; btnSubmit.disabled = false;
-                        errorMsg.textContent = "❌ Hata: " + error.message; errorMsg.style.display = 'block';
-                    }
-                });
-            }
-
-            const settingsForm = document.getElementById('settings-form');
-            if(settingsForm) {
-                settingsForm.addEventListener('submit', async function(e) {
-                    e.preventDefault();
-                    const scriptUrl = localStorage.getItem('kiosk_script_url');
-                    const cleanSheetId = localStorage.getItem('kiosk_sheet_id');
-                    const overlay = document.getElementById('settings-loading-overlay');
-                    overlay.style.display = 'flex';
-                    
-                    const payload = {
-                        sheetId: cleanSheetId,
-                        action: 'updateSettings',
-                        settings: {
-                            OkulAdi: document.getElementById('s-okuladi').value,
-                            Sifre: document.getElementById('s-sifre').value,
-                            ScriptURL: document.getElementById('s-scripturl').value,
-                            Sehir: document.getElementById('s-sehir').value,
-                            Enlem: document.getElementById('s-enlem').value,
-                            Boylam: document.getElementById('s-boylam').value,
-                            LogoURL: document.getElementById('s-logourl').value
-                        }
-                    };
-                    
-                    try {
-                        const resp = await fetch(scriptUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-                        const res = await resp.json();
-                        overlay.style.display = 'none';
-                        if(res.status === 'success') {
-                            localStorage.setItem('kiosk_school_name', payload.settings.OkulAdi);
-                            localStorage.setItem('kiosk_admin_password', payload.settings.Sifre);
-                            localStorage.setItem('kiosk_script_url', payload.settings.ScriptURL);
-                            localStorage.setItem('kiosk_weather_city', payload.settings.Sehir);
-                            localStorage.setItem('kiosk_weather_lat', payload.settings.Enlem);
-                            localStorage.setItem('kiosk_weather_lon', payload.settings.Boylam);
-                            localStorage.setItem('kiosk_school_logo', payload.settings.LogoURL);
-                            savedPassword = payload.settings.Sifre;
-                            
-                            const msg = document.getElementById('settings-success-msg');
-                            msg.style.display = 'block'; setTimeout(() => msg.style.display = 'none', 3000);
-                        } else { throw new Error(res.message); }
-                    } catch (e) {
-                        overlay.style.display = 'none';
-                        const err = document.getElementById('settings-error-msg');
-                        err.textContent = "Hata: " + e.message; err.style.display = 'block';
-                    }
-                });
-            }
-        })();
-    </script>
+    <script src="setup.js"></script>
 </body>
 </html>

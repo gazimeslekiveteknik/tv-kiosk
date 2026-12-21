@@ -124,16 +124,20 @@ html, body {
 .slide-card.cat-onemli { background: linear-gradient(135deg, rgba(254,242,242,0.9), rgba(254,202,202,0.85)); }
 .slide-card.cat-default { background: linear-gradient(135deg, rgba(245,243,255,0.9), rgba(237,233,254,0.85)); }
 
-.slide-media { flex-shrink: 0; width: 620px; height: 100%; position: relative; overflow: hidden; background: #000; }
+.slide-media { flex-shrink: 0; width: 620px; height: 100%; position: relative; overflow: hidden; background: #000; z-index: 50; transition: width 1s cubic-bezier(0.25, 1, 0.5, 1); }
 .slide-media img, .slide-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.slide-media::after { content: ''; position: absolute; top: 0; right: -1px; width: 120px; height: 100%; background: linear-gradient(to right, transparent, rgba(255,255,255,0.9)); pointer-events: none; z-index: 5; }
+.slide-media::after { content: ''; position: absolute; top: 0; right: -1px; width: 120px; height: 100%; background: linear-gradient(to right, transparent, rgba(255,255,255,0.9)); pointer-events: none; z-index: 5; transition: opacity 0.5s ease; }
+.fullscreen-media { width: 100% !important; }
+.fullscreen-media::after { opacity: 0 !important; }
+.text-hidden { opacity: 0 !important; }
+.ceremony-active { background: #000 !important; }
 
 /* ALBÜM KATMANLARI */
 .album-item { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease-in-out; z-index: 1; background: #000; }
 .album-item.active { opacity: 1; z-index: 2; }
 .fullscreen-media .album-item { width: 100% !important; }
 
-.slide-text { flex: 1; padding: 60px 72px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.slide-text { flex: 1; padding: 60px 72px; display: flex; flex-direction: column; justify-content: center; min-width: 0; transition: opacity 0.5s ease; }
 .slide-card.no-media { justify-content: center; }
 .slide-card.no-media .slide-text { text-align: center; align-items: center; padding: 60px 100px; max-width: 1200px; margin: 0 auto; }
 .slide-icon { font-size: 72px; margin-bottom: 24px; line-height: 1; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.08)); }
@@ -235,6 +239,7 @@ html, body {
 .j-etkinlik { background: linear-gradient(135deg, var(--vibrant-orange), #7c2d12); }
 .j-spor { background: linear-gradient(135deg, var(--vibrant-emerald), #064e3b); }
 .j-genelkultur { background: linear-gradient(135deg, var(--vibrant-cyan), #164e63); }
+.j-proje { background: linear-gradient(135deg, var(--vibrant-violet), #312e81); }
 .j-yemek { background: linear-gradient(135deg, var(--vibrant-magenta), #831843); }
 .j-tebrik { background: linear-gradient(135deg, var(--vibrant-amber), #854d0e); }
 
