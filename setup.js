@@ -171,6 +171,249 @@
             .replace(/>/g, '&gt;');
     }
 
+    function sanitizeRichText(raw) {
+        if (raw === null || raw === undefined) return '';
+        const input = String(raw);
+        if (!input) return '';
+
+        const BLOCKED_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'noscript', 'template']);
+        const ALLOWED_TAGS = new Set(['b', 'strong', 'i', 'em', 'u', 'mark', 'ul', 'ol', 'li', 'p']);
+
+        function walk(node) {
+            if (!node) return '';
+            if (node.nodeType === 3) {
+                return escapeHtml(node.nodeValue || '').replace(/\r\n|\r|\n/g, '<br>');
+            }
+            if (node.nodeType !== 1) return '';
+
+            const tag = (node.tagName || '').toLowerCase();
+            if (BLOCKED_TAGS.has(tag)) return '';
+            if (tag === 'br') return '<br>';
+
+            let children = '';
+            if (node.childNodes) {
+                for (let i = 0; i < node.childNodes.length; i++) {
+                    children += walk(node.childNodes[i]);
+                }
+            }
+
+            if (tag === 'div') {
+                return children ? `<p>${children}</p>` : '';
+            }
+            if (tag === 'span') {
+                let out = children;
+                const st = node.style || {};
+                const bg = (st.backgroundColor || '').toString().trim().toLowerCase();
+                if (bg && bg !== 'transparent' && bg !== 'inherit' && bg !== 'initial' && bg !== 'rgba(0, 0, 0, 0)') {
+                    out = `<mark>${out}</mark>`;
+                }
+                const td = (st.textDecoration || st.textDecorationLine || '').toString().toLowerCase();
+                if (td.includes('underline')) out = `<u>${out}</u>`;
+                if ((st.fontStyle || '').toString().toLowerCase() === 'italic') out = `<i>${out}</i>`;
+                const fw = (st.fontWeight || '').toString().toLowerCase();
+                if (fw === 'bold' || fw === 'bolder' || (Number(fw) >= 600)) out = `<b>${out}</b>`;
+                return out;
+            }
+            if (ALLOWED_TAGS.has(tag)) {
+                return `<${tag}>${children}</${tag}>`;
+            }
+            return children;
+        }
+
+        if (typeof DOMParser !== 'undefined') {
+            const doc = new DOMParser().parseFromString(input, 'text/html');
+            let html = '';
+            if (doc && doc.body && doc.body.childNodes) {
+                for (let i = 0; i < doc.body.childNodes.length; i++) {
+                    html += walk(doc.body.childNodes[i]);
+                }
+            }
+            return html
+                .replace(/^(?:<br>|\s|<p>\s*<\/p>)+/gi, '')
+                .replace(/(?:<br>|\s|<p>\s*<\/p>)+$/gi, '');
+        }
+        return escapeHtml(input).replace(/\r\n|\r|\n/g, '<br>');
+    }
+
+    function stripHtmlToPlainText(raw) {
+        if (raw === null || raw === undefined) return '';
+        const prepped = String(raw)
+            .replace(/<br\s*\/?>/gi, ' ')
+            .replace(/<\/(p|div|li|h[1-6])>/gi, ' ');
+        let text = '';
+        if (typeof DOMParser !== 'undefined') {
+            const doc = new DOMParser().parseFromString(prepped, 'text/html');
+            text = (doc && doc.body && doc.body.textContent) ? doc.body.textContent : '';
+        } else {
+            text = prepped
+                .replace(/<(script|style|iframe|object|embed|svg|math|noscript|template)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/&nbsp;/gi, ' ')
+                .replace(/&amp;/gi, '&')
+                .replace(/&lt;/gi, '<')
+                .replace(/&gt;/gi, '>')
+                .replace(/&quot;/gi, '"')
+                .replace(/&#39;/gi, "'");
+        }
+        return text.replace(/\s+/g, ' ').trim();
+    }
+
+    let editorSyncFn = () => { };
+    let editorSetContentFn = () => { };
+
+    function initRichTextEditor() {
+        const editor = document.getElementById('c-icerik-editor');
+        const hiddenInput = document.getElementById('c-icerik');
+        const toolbar = document.getElementById('editor-toolbar');
+        const charCount = document.getElementById('editor-char-count');
+        if (!editor || !hiddenInput || !toolbar) return;
+
+        function isInsideMark(node) {
+            let cur = node;
+            while (cur && cur !== editor) {
+                if (cur.nodeType === 1 && cur.tagName.toLowerCase() === 'mark') return cur;
+                cur = cur.parentNode;
+            }
+            return null;
+        }
+
+        function syncEditorToInput() {
+            const sanitized = sanitizeRichText(editor.innerHTML);
+            hiddenInput.value = sanitized;
+            if (charCount) {
+                const len = stripHtmlToPlainText(sanitized).length;
+                charCount.textContent = `${len} karakter`;
+            }
+        }
+
+        function setEditorContent(rawHtml) {
+            editor.innerHTML = sanitizeRichText(rawHtml || '');
+            syncEditorToInput();
+            updateToolbarState();
+        }
+
+        function updateToolbarState() {
+            const sel = window.getSelection();
+            const inEditor = sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode);
+            toolbar.querySelectorAll('.editor-btn').forEach(btn => {
+                const cmd = btn.dataset.cmd;
+                let active = false;
+                if (inEditor) {
+                    if (cmd === 'highlight') {
+                        active = Boolean(isInsideMark(sel.anchorNode));
+                    } else if (['bold', 'italic', 'underline', 'insertUnorderedList', 'insertOrderedList'].includes(cmd)) {
+                        try { active = document.queryCommandState(cmd); } catch (e) { active = false; }
+                    }
+                }
+                btn.classList.toggle('is-active', active);
+            });
+        }
+
+        function toggleHighlight() {
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0 || !editor.contains(sel.anchorNode)) return;
+            const existingMark = isInsideMark(sel.anchorNode);
+            if (existingMark) {
+                const parent = existingMark.parentNode;
+                while (existingMark.firstChild) {
+                    parent.insertBefore(existingMark.firstChild, existingMark);
+                }
+                parent.removeChild(existingMark);
+                return;
+            }
+            const range = sel.getRangeAt(0);
+            if (range.collapsed) return;
+            const mark = document.createElement('mark');
+            try {
+                range.surroundContents(mark);
+            } catch (e) {
+                const fragment = range.extractContents();
+                mark.appendChild(fragment);
+                range.insertNode(mark);
+            }
+            sel.removeAllRanges();
+            const after = document.createRange();
+            after.selectNodeContents(mark);
+            after.collapse(false);
+            sel.addRange(after);
+        }
+
+        function insertLineBreak() {
+            if (typeof document.execCommand === 'function') {
+                const ok = document.execCommand('insertLineBreak');
+                if (ok) return;
+            }
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0 || !editor.contains(sel.anchorNode)) return;
+            const range = sel.getRangeAt(0);
+            range.deleteContents();
+            const br = document.createElement('br');
+            range.insertNode(br);
+            range.setStartAfter(br);
+            range.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+
+        function clearFormatting() {
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0 && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
+                const text = sel.toString();
+                document.execCommand('insertHTML', false, escapeHtml(text).replace(/\r\n|\r|\n/g, '<br>'));
+            } else {
+                const plain = stripHtmlToPlainText(editor.innerHTML);
+                editor.innerHTML = escapeHtml(plain).replace(/\r\n|\r|\n/g, '<br>');
+            }
+        }
+
+        toolbar.querySelectorAll('.editor-btn').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                editor.focus();
+                const cmd = btn.dataset.cmd;
+                if (cmd === 'highlight') {
+                    toggleHighlight();
+                } else if (cmd === 'lineBreak') {
+                    insertLineBreak();
+                } else if (cmd === 'clearFormat') {
+                    clearFormatting();
+                } else if (cmd) {
+                    document.execCommand(cmd, false, null);
+                }
+                syncEditorToInput();
+                updateToolbarState();
+            });
+        });
+
+        editor.addEventListener('input', () => {
+            syncEditorToInput();
+            updateToolbarState();
+        });
+        editor.addEventListener('keyup', updateToolbarState);
+        editor.addEventListener('mouseup', updateToolbarState);
+        document.addEventListener('selectionchange', () => {
+            if (document.activeElement === editor) updateToolbarState();
+        });
+
+        editor.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const cb = e.clipboardData || window.clipboardData;
+            if (!cb) return;
+            const htmlData = cb.getData('text/html');
+            const textData = cb.getData('text/plain');
+            const cleanHtml = htmlData
+                ? sanitizeRichText(htmlData)
+                : escapeHtml(textData || '').replace(/\r\n|\r|\n/g, '<br>');
+            document.execCommand('insertHTML', false, cleanHtml);
+            syncEditorToInput();
+            updateToolbarState();
+        });
+
+        editorSyncFn = syncEditorToInput;
+        editorSetContentFn = setEditorContent;
+        syncEditorToInput();
+    }
+
     function getScriptUrl() {
         return localStorage.getItem('kiosk_script_url') || localStorage.getItem('kiosk_scripturl') || '';
     }
@@ -1059,7 +1302,7 @@
         document.getElementById('cover-selection-container').style.display = 'none';
 
         document.getElementById('c-baslik').value = row.c[0] ? (row.c[0].v || '') : '';
-        document.getElementById('c-icerik').value = row.c[1] ? (row.c[1].v || '') : '';
+        editorSetContentFn(row.c[1] ? (row.c[1].v || '') : '');
         document.getElementById('c-kategori').value = (row.c[2] ? (row.c[2].v || 'duyuru') : 'duyuru').toString().toLowerCase();
         document.getElementById('c-tarih').value = formatCellDateForInput(row.c[3]);
         document.getElementById('c-aktif').value = (row.c[4] ? (row.c[4].v || 'EVET') : 'EVET').toString().toUpperCase();
@@ -1076,6 +1319,7 @@
         document.getElementById('loading-text').textContent = 'Yükleniyor... Lütfen bekleyin.';
         document.getElementById('btn-cancel-edit').style.display = 'none';
         document.getElementById('content-form').reset();
+        editorSetContentFn('');
         document.getElementById('upload-progress-container').style.display = 'none';
         document.getElementById('cover-selection-container').style.display = 'none';
     });
@@ -1278,6 +1522,7 @@
                 const finalVideo = [manualVideo, ...uploadedVLinks].filter(Boolean).join(',');
 
                 document.getElementById('loading-text').textContent = 'Google Sheet güncelleniyor...';
+                editorSyncFn();
                 const finalPayload = {
                     sheetId: cfg.sheetId,
                     action: currentEditRowIndex ? 'editContent' : 'addContent',
@@ -1387,6 +1632,7 @@
     // --- BAŞLATMA ---
     document.addEventListener('DOMContentLoaded', () => {
         populateCities();
+        initRichTextEditor();
 
         document.querySelectorAll('.mode-btn').forEach(btn => {
             btn.addEventListener('click', () => {

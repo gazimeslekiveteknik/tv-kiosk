@@ -61,7 +61,29 @@
                 <div id="form-title" style="margin-bottom: 24px; font-size: 18px; font-weight: 700; color: var(--accent-blue); text-align: center;">YENİ İÇERİK EKLE</div>
 
                 <div class="form-group"><label for="c-baslik">Başlık</label><input type="text" id="c-baslik" required></div>
-                <div class="form-group"><label for="c-icerik">Açıklama</label><input type="text" id="c-icerik"></div>
+                <div class="form-group">
+                    <label for="c-icerik-editor">Açıklama / Haber Metni</label>
+                    <div class="rich-editor">
+                        <div class="rich-editor-toolbar" id="editor-toolbar">
+                            <button type="button" class="editor-btn" data-cmd="bold" title="Kalın (Ctrl+B)"><strong>B</strong></button>
+                            <button type="button" class="editor-btn" data-cmd="italic" title="İtalik (Ctrl+I)"><em>I</em></button>
+                            <button type="button" class="editor-btn" data-cmd="underline" title="Altı Çizili (Ctrl+U)"><u>U</u></button>
+                            <button type="button" class="editor-btn" data-cmd="highlight" title="Vurgula">🖍️</button>
+                            <span class="editor-sep"></span>
+                            <button type="button" class="editor-btn" data-cmd="insertUnorderedList" title="Madde İşaretli Liste">• Liste</button>
+                            <button type="button" class="editor-btn" data-cmd="insertOrderedList" title="Numaralı Liste">1. Liste</button>
+                            <button type="button" class="editor-btn" data-cmd="lineBreak" title="Alt Satır Ekle">↵ Satır</button>
+                            <span class="editor-sep"></span>
+                            <button type="button" class="editor-btn" data-cmd="clearFormat" title="Biçimlendirmeyi Temizle">🧹 Temizle</button>
+                        </div>
+                        <div id="c-icerik-editor" class="rich-editor-content" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Haber veya duyuru metnini yazın... Kalın, italik, altı çizili veya alt satır kullanabilirsiniz."></div>
+                        <div class="rich-editor-footer">
+                            <span>Kısayollar: Ctrl+B Kalın • Ctrl+I İtalik • Ctrl+U Altı Çizili • Enter Yeni Satır</span>
+                            <span id="editor-char-count">0 karakter</span>
+                        </div>
+                    </div>
+                    <textarea id="c-icerik" style="display:none;"></textarea>
+                </div>
                 <div class="form-row">
                     <div class="form-group form-col">
                         <label for="c-kategori">Kategori</label>
@@ -86,7 +108,7 @@
                 <div class="media-section">
                     <div class="media-section-title">🎬 Medya Ekleme</div>
                     <div class="form-group"><label for="c-video-url" style="color:#60a5fa;">▶️ Video Linki (Çoklu İçin Virgül Kullanın)</label><input type="text" id="c-video-url"></div>
-                    <div class="form-group"><label for="c-gorsel-url" style="color:#34d399;">🖼️ İnternetten Görsel Linki (Virgülle Ayırın)</label><input type="text" id="c-gorsel-url"></div>
+                    <div class="form-group"><label for="c-gorsel-url" style="color:#34d399;">🖼️ İnternetten Görsel Linki (Tek görsel otomatik tam ekran olur; çoklu için virgülle ayırın)</label><input type="text" id="c-gorsel-url"></div>
                     <div style="text-align:center; color:rgba(255,255,255,0.3); font-size:12px; margin-bottom:12px;">-- VEYA YÜKLE --</div>
                     <div class="form-group" style="margin-bottom: 0;">
                         <label for="c-file">📁 Dosya Seç (Çoklu Albüm Desteği)</label>

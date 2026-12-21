@@ -1036,7 +1036,7 @@
                         ${item.album.length > 0 ? '' : `<div class="slide-icon">${item.catInfo.icon}</div>`}
                         <div class="slide-category ${item.catInfo.class}">${escapeHtml(item.catInfo.label)}</div>
                         <h2 class="slide-title">${escapeHtml(item.baslik)}</h2>
-                        <p class="slide-content">${escapeHtml(item.icerik)}</p>
+                        <div class="slide-content">${sanitizeRichText(item.icerik)}</div>
                     </div>
                     <div class="slide-progress" id="progress-${index}"></div>
                 </div>`;
@@ -1075,7 +1075,10 @@
 
     function renderTicker() {
         const items = tickerItems.length > 0 ? tickerItems : slides;
-        const displayItems = items.map(s => ({ icon: s.catInfo.icon, text: s.baslik + (s.icerik ? '  —  ' + s.icerik : '') }));
+        const displayItems = items.map(s => {
+            const plainDesc = stripHtmlToPlainText(s.icerik);
+            return { icon: s.catInfo.icon, text: s.baslik + (plainDesc ? '  —  ' + plainDesc : '') };
+        });
 
         if (displayItems.length === 0) {
             els.tickerContent.textContent = 'Henüz duyuru bulunmuyor';
@@ -1189,28 +1192,26 @@
         document.querySelectorAll(`#media-container-${sIndex} .album-item`).forEach(el => el.classList.remove('active'));
         albumItemEl.classList.add('active');
 
-        if (item.isAlbum) {
-            if (aIndex === 0) {
-                container.classList.remove('fullscreen-media');
-                if (textElement) textElement.classList.remove('text-hidden');
+        if (aIndex === 0) {
+            container.classList.remove('fullscreen-media');
+            if (textElement) textElement.classList.remove('text-hidden');
 
+            const isVideoType = media.mediaType === 'youtube' || media.mediaType === 'video' || media.mediaType === 'hls';
+            if (!isVideoType || item.isAlbum) {
                 albumTransitionTimer = setTimeout(() => {
                     container.classList.add('fullscreen-media');
                     if (textElement) textElement.classList.add('text-hidden');
                 }, 5000);
-            } else {
-                container.classList.add('fullscreen-media');
-                if (textElement) textElement.classList.add('text-hidden');
             }
         } else {
-            container.classList.remove('fullscreen-media');
-            if (textElement) textElement.classList.remove('text-hidden');
+            container.classList.add('fullscreen-media');
+            if (textElement) textElement.classList.add('text-hidden');
         }
 
         if (media.mediaType === 'youtube' || media.mediaType === 'video' || media.mediaType === 'hls') {
             handleVideoSlide(media, `${sIndex}-${aIndex}`, container, textElement, item);
         } else {
-            let duration = item.isAlbum ? (aIndex === 0 ? 11000 : 6000) : CONFIG.SLIDE_INTERVAL;
+            let duration = aIndex === 0 ? 11000 : 6000;
             if (media.mediaType === 'iframe') duration = 15000;
 
             if (!item.isAlbum) {
@@ -1404,6 +1405,93 @@
             .replace(/'/g, '&#39;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;');
+    }
+
+    function sanitizeRichText(raw) {
+        if (raw === null || raw === undefined) return '';
+        const input = String(raw);
+        if (!input) return '';
+
+        const BLOCKED_TAGS = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'noscript', 'template']);
+        const ALLOWED_TAGS = new Set(['b', 'strong', 'i', 'em', 'u', 'mark', 'ul', 'ol', 'li', 'p']);
+
+        function walk(node) {
+            if (!node) return '';
+            if (node.nodeType === 3) {
+                return escapeHtml(node.nodeValue || '').replace(/\r\n|\r|\n/g, '<br>');
+            }
+            if (node.nodeType !== 1) return '';
+
+            const tag = (node.tagName || '').toLowerCase();
+            if (BLOCKED_TAGS.has(tag)) return '';
+            if (tag === 'br') return '<br>';
+
+            let children = '';
+            if (node.childNodes) {
+                for (let i = 0; i < node.childNodes.length; i++) {
+                    children += walk(node.childNodes[i]);
+                }
+            }
+
+            if (tag === 'div') {
+                return children ? `<p>${children}</p>` : '';
+            }
+            if (tag === 'span') {
+                let out = children;
+                const st = node.style || {};
+                const bg = (st.backgroundColor || '').toString().trim().toLowerCase();
+                if (bg && bg !== 'transparent' && bg !== 'inherit' && bg !== 'initial' && bg !== 'rgba(0, 0, 0, 0)') {
+                    out = `<mark>${out}</mark>`;
+                }
+                const td = (st.textDecoration || st.textDecorationLine || '').toString().toLowerCase();
+                if (td.includes('underline')) out = `<u>${out}</u>`;
+                if ((st.fontStyle || '').toString().toLowerCase() === 'italic') out = `<i>${out}</i>`;
+                const fw = (st.fontWeight || '').toString().toLowerCase();
+                if (fw === 'bold' || fw === 'bolder' || (Number(fw) >= 600)) out = `<b>${out}</b>`;
+                return out;
+            }
+            if (ALLOWED_TAGS.has(tag)) {
+                return `<${tag}>${children}</${tag}>`;
+            }
+            return children;
+        }
+
+        if (typeof DOMParser !== 'undefined') {
+            const doc = new DOMParser().parseFromString(input, 'text/html');
+            let html = '';
+            if (doc && doc.body && doc.body.childNodes) {
+                for (let i = 0; i < doc.body.childNodes.length; i++) {
+                    html += walk(doc.body.childNodes[i]);
+                }
+            }
+            return html
+                .replace(/^(?:<br>|\s|<p>\s*<\/p>)+/gi, '')
+                .replace(/(?:<br>|\s|<p>\s*<\/p>)+$/gi, '');
+        }
+        return escapeHtml(input).replace(/\r\n|\r|\n/g, '<br>');
+    }
+
+    function stripHtmlToPlainText(raw) {
+        if (raw === null || raw === undefined) return '';
+        const prepped = String(raw)
+            .replace(/<br\s*\/?>/gi, ' ')
+            .replace(/<\/(p|div|li|h[1-6])>/gi, ' ');
+        let text = '';
+        if (typeof DOMParser !== 'undefined') {
+            const doc = new DOMParser().parseFromString(prepped, 'text/html');
+            text = (doc && doc.body && doc.body.textContent) ? doc.body.textContent : '';
+        } else {
+            text = prepped
+                .replace(/<(script|style|iframe|object|embed|svg|math|noscript|template)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/&nbsp;/gi, ' ')
+                .replace(/&amp;/gi, '&')
+                .replace(/&lt;/gi, '<')
+                .replace(/&gt;/gi, '>')
+                .replace(/&quot;/gi, '"')
+                .replace(/&#39;/gi, "'");
+        }
+        return text.replace(/\s+/g, ' ').trim();
     }
 
     function getWeatherInfo(code) {
